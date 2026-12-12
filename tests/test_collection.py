@@ -138,6 +138,10 @@ def test_pagination_deduplicates_and_keeps_posting_payloads_out_of_model_context
         state = run(graph)
     assert state["collection_counts"] == {"fetched": 4, "unique": 2, "relevant": 2}
     assert [record["query"]["page"] for record in state["search_queries"]] == [1, 2]
+    assert state["duplicates_removed"] == 2
+    assert [source["query_id"] for source in state["postings"][0]["sources"]] == [
+        record["query_id"] for record in state["search_queries"]
+    ]
     assert "Synthetic description" not in str(tool_inputs[1])
     assert "Synthetic description" in state["postings"][0]["description"]
 
@@ -288,3 +292,21 @@ def test_cli_reports_actual_collection_counts(capsys):
         graph, _ = collection_graph(http)
         assert main.run_cli(graph, "Data Analyst in Austin") == 0
     assert "Fetched: 2 | Unique: 2 | Relevant: 2" in capsys.readouterr().out
+
+
+def test_search_assessment_stores_native_pay_cohorts_for_relevant_ads_only():
+    results = [
+        {**row(1), "description": "Salary: USD 25 per hour"},
+        {**row(2), "description": "Salary: EUR 4,000 per month"},
+        {**row(3, "Software Engineer"), "description": "Salary: USD 70 per hour"},
+        {**row(4), "salary_min": 100_000, "salary_is_predicted": "1"},
+    ]
+    handler = Mock(
+        return_value=httpx.Response(200, json={"results": results, "count": 4})
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(http, target=4)
+        state = run(graph)
+    assert state["pay_cohorts"] == {"EUR": ["adzuna:us:2"], "USD": ["adzuna:us:1"]}
+    assert state["postings"][0]["compensation"]["annual_pay"]["salary_min"] == 52_000
+    assert state["postings"][3]["compensation"]["provenance"] == "provider_predicted"

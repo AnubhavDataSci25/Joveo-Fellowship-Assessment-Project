@@ -63,6 +63,8 @@ class TalentScoutState(TypedDict, total=False):
     search_queries: list[JsonRecord]
     search_action: str
     collection_counts: JsonRecord | None
+    duplicates_removed: int
+    pay_cohorts: dict[str, list[str]]
     messages: Annotated[list[AnyMessage], add_messages]
     tool_call_count: int
     postings: Annotated[list[PostingRecord], merge_postings]
@@ -100,6 +102,8 @@ def initialize_state(
         search_queries=[],
         search_action="",
         collection_counts=None,
+        duplicates_removed=0,
+        pay_cohorts={},
         messages=[],
         tool_call_count=0,
         postings=[],

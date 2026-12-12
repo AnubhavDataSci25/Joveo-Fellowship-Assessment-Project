@@ -19,7 +19,9 @@ from langchain_core.tools import BaseTool
 from langsmith import tracing_context
 from pydantic import ValidationError
 
-from src.agent.state import PostingRecord, TalentScoutState
+from src.agent.state import TalentScoutState
+from src.analysis.compensation import currency_cohorts
+from src.analysis.normalize import comparison_key, merge_evidence
 from src.config import Settings
 from src.schemas.common import ErrorKind, RunError, RunStatus
 from src.schemas.hiring import HiringRequest, SearchPlan
@@ -224,19 +226,18 @@ def execute_jobs_tool(
             )
         ),
     )
-    known = {posting["evidence_id"] for posting in state.get("postings", [])}
-    new: list[PostingRecord] = []
-    for posting in page.postings:
-        if posting.evidence_id not in known:
-            new.append(posting.model_dump(mode="json"))
-            known.add(posting.evidence_id)
+    existing = (
+        NormalizedPosting.model_validate(row) for row in state.get("postings", [])
+    )
+    upserts, duplicates = merge_evidence(existing, page.postings)
     warnings = list(state.get("warnings", []))
     if page.omitted:
         warnings.append(
             f"Adzuna returned {page.omitted} row(s) without a usable ID or title."
         )
     update: TalentScoutState = {
-        "postings": new,
+        "postings": [posting.model_dump(mode="json") for posting in upserts],
+        "duplicates_removed": state.get("duplicates_removed", 0) + duplicates,
         "tool_call_count": state.get("tool_call_count", 0) + 1,
         "search_queries": [
             *state.get("search_queries", []),
@@ -265,7 +266,7 @@ def execute_jobs_tool(
 
 
 def _tokens(value: str) -> str:
-    return " " + " ".join(TOKEN.findall(value.casefold())) + " "
+    return " " + " ".join(TOKEN.findall(comparison_key(value))) + " "
 
 
 def _relevant(posting: NormalizedPosting, plan: SearchPlan) -> bool:
@@ -295,9 +296,8 @@ def assess_postings(state: TalentScoutState) -> TalentScoutState:
     postings = [
         NormalizedPosting.model_validate(row) for row in state.get("postings", [])
     ]
-    relevant_ids = [
-        posting.evidence_id for posting in postings if _relevant(posting, plan)
-    ]
+    relevant = [posting for posting in postings if _relevant(posting, plan)]
+    relevant_ids = [posting.evidence_id for posting in relevant]
     counts = CollectionCounts(
         fetched=sum(row.fetched for row in _query_records(state)),
         unique=len(postings),
@@ -306,6 +306,7 @@ def assess_postings(state: TalentScoutState) -> TalentScoutState:
     return {
         "relevant_posting_ids": relevant_ids,
         "collection_counts": counts.model_dump(mode="json"),
+        "pay_cohorts": currency_cohorts(relevant),
     }
 
 

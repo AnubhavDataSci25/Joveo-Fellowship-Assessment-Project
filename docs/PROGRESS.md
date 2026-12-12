@@ -102,3 +102,18 @@ Live verification is pending because this checkout has no configured model or Ad
 | Local SDK binding for `search_jobs` and `python main.py --help` | Gemini and Groq bindings both constructed with synthetic credentials. CLI help rendered. |
 | `python -m src.smoke all --adzuna-country in` | Google, Groq, and Adzuna skipped because credentials are missing. Zero live calls. |
 | `git diff --check` | Passed. |
+
+## Phase 5 — Data cleaning, normalization and evidence tracking
+
+**Status** `ready_for_commit`. Phase 5 acceptance was verified offline.
+
+Collection now resolves duplicate identities by source ID, canonical URL, or a conservative fingerprint and preserves all distinct source and query observations. It records duplicates removed, normalizes comparison keys, and keeps posting timestamps in UTC when the source supplies a timezone. Curated skill aliases can be applied once per posting when extracted skills are available.
+
+Employer-disclosed, predicted, unknown and missing pay are tracked separately. Valid closed pay ranges are annualized into native-currency cohorts with the original quote and conversion factor. Raw provider fields and normalization issues remain available for review. See the [identity and compensation rules](ARCHITECTURE.md#posting-identity-and-compensation).
+
+The first observation supplies the canonical ad fields. Later observations retain their source and query links. Explicitly labeled pay statements are required for annualized cohorts, so informally phrased or truncated pay can remain unusable. No live ads were used to verify this phase.
+
+| Check (using the virtual environment) | Result |
+| --- | --- |
+| `python -m pytest -q` | 106 passed, 0 failed, 0 skipped, including all Phase 4 regression cases. |
+| `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. |

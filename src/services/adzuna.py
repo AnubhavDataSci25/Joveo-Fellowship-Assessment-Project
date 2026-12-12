@@ -12,6 +12,8 @@ from math import isfinite
 import httpx
 from pydantic import HttpUrl, TypeAdapter, ValidationError
 
+from src.analysis.compensation import clean_provider_bounds
+from src.analysis.normalize import parse_posted_at
 from src.config import Settings
 from src.schemas.postings import NormalizedPosting
 from src.schemas.search import JobQuery, SearchErrorKind, SearchPage
@@ -84,22 +86,6 @@ def _nested_text(value: object, key: str) -> str | None:
     return _text(value.get(key)) if isinstance(value, dict) else None
 
 
-def _timestamp(value: object) -> datetime | None:
-    if isinstance(value, str):
-        try:
-            result = datetime.fromisoformat(value)
-        except ValueError:
-            return None
-        return result if result.tzinfo is not None else None
-    return None
-
-
-def _amount(value: object) -> float | None:
-    if type(value) in (int, float) and 0 <= value <= 1e308 and isfinite(value):
-        return float(value)
-    return None
-
-
 def _source_url(value: object) -> HttpUrl | None:
     if not isinstance(value, str):
         return None
@@ -123,9 +109,9 @@ def _map_posting(
     title = _text(row.get("title"))
     if not job_id or not title:
         return None
-    low, high = _amount(row.get("salary_min")), _amount(row.get("salary_max"))
-    if low is not None and high is not None and low > high:
-        low = high = None
+    low, high, invalid_pay = clean_provider_bounds(
+        row.get("salary_min"), row.get("salary_max")
+    )
     predicted = row.get("salary_is_predicted")
     prediction = (
         True if predicted in (1, "1") else False if predicted in (0, "0") else None
@@ -134,11 +120,12 @@ def _map_posting(
         evidence_id=f"adzuna:{query.country_code}:{job_id}",
         provider_job_id=job_id,
         provider="adzuna",
+        country_code=query.country_code,
         title=title,
         company=_nested_text(row.get("company"), "display_name"),
         location=_nested_text(row.get("location"), "display_name"),
         description=_text(row.get("description")),
-        posted_at=_timestamp(row.get("created")),
+        posted_at=parse_posted_at(row.get("created")),
         source_url=_source_url(row.get("redirect_url")),
         retrieved_at=now,
         salary_min=low,
@@ -147,8 +134,10 @@ def _map_posting(
         if low is not None or high is not None
         else None,
         salary_is_predicted=prediction,
+        provider_pay_invalid=invalid_pay,
         employment_type=_text(row.get("contract_type"))
         or _text(row.get("contract_time")),
+        contract_time=_text(row.get("contract_time")),
         query_id=query_id,
     )
 
