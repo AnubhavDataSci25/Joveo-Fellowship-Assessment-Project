@@ -27,6 +27,7 @@ class RunStatus(StrEnum):
     RUNNING = "running"
     AWAITING_INPUT = "awaiting_input"
     PLAN_READY = "plan_ready"
+    COLLECTION_READY = "collection_ready"
     COMPLETE = "complete"
     PARTIAL = "partial"
     BLOCKED = "blocked"

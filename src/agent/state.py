@@ -60,6 +60,9 @@ class TalentScoutState(TypedDict, total=False):
     plan_approved: bool
     search_attempt: int
     search_history: list[JsonRecord]
+    search_queries: list[JsonRecord]
+    search_action: str
+    collection_counts: JsonRecord | None
     messages: Annotated[list[AnyMessage], add_messages]
     tool_call_count: int
     postings: Annotated[list[PostingRecord], merge_postings]
@@ -94,6 +97,9 @@ def initialize_state(
         plan_approved=False,
         search_attempt=0,
         search_history=[],
+        search_queries=[],
+        search_action="",
+        collection_counts=None,
         messages=[],
         tool_call_count=0,
         postings=[],

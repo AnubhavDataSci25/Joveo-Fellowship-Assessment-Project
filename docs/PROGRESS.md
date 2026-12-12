@@ -82,3 +82,23 @@ The CLI runs a compiled LangGraph `StateGraph` with an `InMemorySaver`. Clear re
 | Mermaid topology generated locally from the compiled graph; `git diff --check` | Verified; whitespace check passed. |
 
 Live CLI validation remains pending because this checkout has neither a Google nor a Groq API key. Checkpoints last for the life of the CLI process. The optional plan-approval interrupt is deferred to the UI phase.
+
+## Phase 4 — Adzuna tool, collection and bounded search
+
+**Status** `ready_for_commit`. The model and HTTP integration passed offline tests with synthetic responses.
+
+The collection graph binds `search_jobs` to the selected LLM and executes only a model-selected query that matches an eligible page. It retains the tool call ID and compact tool response in the message history. Each successful page contributes normalized posting records with stable Adzuna IDs. Records deduplicate by provider, country, and provider job ID. Retrieval counts are separate from unique and screened counts. Provider totals stay attached to individual queries.
+
+The search checks relevance before deciding whether to stop or broaden. The attempt budget is `MAX_TOOL_CALLS_PER_SEARCH` pages per scope, with up to two broader scopes. Broadening can introduce approved aliases and extend the default lookback. Geographic scope and explicit dates carry through every attempt. HTTP retries use a separate budget and honor a bounded `Retry-After` wait. A provider error preserves earlier evidence and reports partial or blocked status according to the evidence available. See the [collection graph and screening rules](ARCHITECTURE.md).
+
+Live verification is pending because this checkout has no configured model or Adzuna credentials. Real posting IDs and account quotas remain unverified. The [CLI instructions](../README.md#run-the-collection-cli) cover local setup and the collection command.
+
+### Verification
+
+| Check (using the virtual environment) | Result |
+| --- | --- |
+| `python -m pytest -q` | 79 passed, 0 failed, 0 skipped. Includes 22 new tests for HTTP handling, tool selection and the full collection graph. |
+| `python -m ruff check .`, `python -m ruff format --check .` and `python -m pip check` | All passed. |
+| Local SDK binding for `search_jobs` and `python main.py --help` | Gemini and Groq bindings both constructed with synthetic credentials. CLI help rendered. |
+| `python -m src.smoke all --adzuna-country in` | Google, Groq, and Adzuna skipped because credentials are missing. Zero live calls. |
+| `git diff --check` | Passed. |

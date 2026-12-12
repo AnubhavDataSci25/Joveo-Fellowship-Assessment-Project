@@ -303,7 +303,7 @@ def test_cli_displays_questions_and_resumes_to_plan(monkeypatch, capsys):
     answer = Mock(return_value="Software Engineer in Austin")
     monkeypatch.setattr("builtins.input", answer)
 
-    exit_code = main.main(["Engineer, Texas", "--provider", "groq"])
+    exit_code = main.main(["Engineer, Texas", "--provider", "groq", "--plan-only"])
 
     out = capsys.readouterr()
     assert exit_code == 0

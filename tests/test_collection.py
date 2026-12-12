@@ -1,0 +1,290 @@
+"""The compiled collection graph with a synthetic model and HTTP transport."""
+
+import json
+from datetime import UTC, datetime
+from unittest.mock import Mock
+
+import httpx
+from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.runnables import RunnableLambda
+
+import main
+from src.agent.graph import build_graph
+from src.agent.state import initialize_state
+from src.config import Settings
+from src.schemas.common import RunStatus
+from src.schemas.hiring import IntakeResult, SearchPlan
+from src.services.adzuna import AdzunaClient
+
+
+def row(job_id, title="Data Analyst", date="2026-12-11"):
+    return {
+        "id": job_id,
+        "title": title,
+        "created": f"{date}T00:00:00Z",
+        "description": "Synthetic description kept outside model context.",
+        "redirect_url": f"https://example.test/{job_id}",
+    }
+
+
+def collection_graph(
+    http,
+    *,
+    target=2,
+    minimum=2,
+    max_calls=8,
+    aliases=(),
+    pick=lambda choices: choices[-1],
+    country="us",
+    constraints=None,
+):
+    settings = Settings(
+        adzuna_app_id="synthetic-id",
+        adzuna_app_key="synthetic-key",
+        target_postings=target,
+        min_relevant_postings=minimum,
+        max_tool_calls_per_search=max_calls,
+        max_http_attempts=2,
+    )
+    scope = {"location": "Austin", "country_code": country, **(constraints or {})}
+    model = Mock()
+    replies = {
+        IntakeResult: {
+            "request": {"role": "Data Analyst", **scope},
+            "missing_fields": [],
+            "clarification_questions": [],
+        },
+        SearchPlan: {
+            **scope,
+            "title_variants": ["Data Analyst", *aliases],
+            "target_postings": target,
+            "lookback_days": None if scope.get("date_range") else 30,
+            "rationale": "Synthetic approved plan.",
+        },
+    }
+    model.with_structured_output.side_effect = lambda schema, **_: RunnableLambda(
+        lambda _: replies[schema]
+    )
+    tool_inputs = []
+
+    def bind(tools):
+        assert [tool.name for tool in tools] == ["search_jobs"]
+
+        def call(messages):
+            tool_inputs.append(messages)
+            choices = json.loads(messages[1].content.split("\n", 1)[1])
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": tools[0].name,
+                        "id": f"tool-{len(tool_inputs)}",
+                        "args": pick(choices),
+                    }
+                ],
+            )
+
+        return RunnableLambda(call)
+
+    model.bind_tools.side_effect = bind
+    client = AdzunaClient(
+        settings, http, sleep=Mock(), now=lambda: datetime(2026, 12, 12, tzinfo=UTC)
+    )
+    return build_graph(settings, model, jobs_client=client), tool_inputs
+
+
+def run(graph):
+    return graph.invoke(
+        initialize_state("Data Analyst, Austin"),
+        config={"configurable": {"thread_id": "synthetic-search"}},
+        version="v2",
+    ).value
+
+
+def test_model_tool_id_and_compact_result_are_preserved_and_enough_skips_broadening():
+    handler = Mock(
+        return_value=httpx.Response(
+            200, json={"results": [row(1), row(2)], "count": 50}
+        )
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, tool_inputs = collection_graph(http)
+        state = run(graph)
+
+    assert state["status"] == RunStatus.COLLECTION_READY
+    assert state["search_attempt"] == 0
+    assert state["collection_counts"] == {"fetched": 2, "unique": 2, "relevant": 2}
+    assert state["search_queries"][0]["provider_total"] == 50
+    assert state["relevant_posting_ids"] == ["adzuna:us:1", "adzuna:us:2"]
+    ai, tool = state["messages"]
+    assert isinstance(tool, ToolMessage) and tool.tool_call_id == ai.tool_calls[0]["id"]
+    assert tool.artifact is None and "Synthetic description" not in tool.content
+    assert handler.call_count == len(tool_inputs) == state["tool_call_count"] == 1
+
+
+def test_pagination_deduplicates_and_keeps_posting_payloads_out_of_model_context():
+    def search(request):
+        page = int(request.url.path.rsplit("/", 1)[-1])
+        return httpx.Response(
+            200,
+            json={
+                "count": 4,
+                "results": [row(1), row(1 if page == 1 else 2)],
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(search)) as http:
+        graph, tool_inputs = collection_graph(http)
+        state = run(graph)
+    assert state["collection_counts"] == {"fetched": 4, "unique": 2, "relevant": 2}
+    assert [record["query"]["page"] for record in state["search_queries"]] == [1, 2]
+    assert "Synthetic description" not in str(tool_inputs[1])
+    assert "Synthetic description" in state["postings"][0]["description"]
+
+
+def test_sparse_pages_broaden_at_most_twice_without_changing_location():
+    handler = Mock(return_value=httpx.Response(200, json={"results": [], "count": 0}))
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, tool_inputs = collection_graph(
+            http, max_calls=1, aliases=("Analytics Analyst",)
+        )
+        state = run(graph)
+    assert state["status"] == RunStatus.PARTIAL
+    assert state["search_attempt"] == 2
+    assert [scope["lookback_days"] for scope in state["search_history"]] == [30, 30, 60]
+    assert [record["query"]["title"] for record in state["search_queries"]] == [
+        "Data Analyst",
+        "Analytics Analyst",
+        "Analytics Analyst",
+    ]
+    assert {record["query"]["location"] for record in state["search_queries"]} == {
+        "Austin"
+    }
+    assert len(tool_inputs) == handler.call_count == 3
+
+
+def test_partial_http_failure_retains_successful_page_and_ids():
+    handler = Mock(
+        side_effect=[
+            httpx.Response(
+                200, json={"results": [row(1), row(2, "Software Engineer")], "count": 8}
+            ),
+            httpx.Response(503),
+            httpx.Response(503),
+        ]
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(http)
+        state = run(graph)
+    assert state["status"] == RunStatus.PARTIAL
+    assert state["collection_counts"] == {"fetched": 2, "unique": 2, "relevant": 1}
+    assert state["search_queries"][-1]["error"] == "transient"
+    assert state["search_queries"][-1]["http_attempts"] == 2
+    assert state["search_attempt"] == 0
+    assert state["relevant_posting_ids"] == ["adzuna:us:1"]
+
+
+def test_out_of_scope_tool_arguments_never_reach_transport():
+    handler = Mock(side_effect=AssertionError)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(
+            http, pick=lambda choices: {**choices[0], "location": "Dallas"}
+        )
+        state = run(graph)
+    handler.assert_not_called()
+    assert state["status"] == RunStatus.BLOCKED
+    assert state["tool_call_count"] == 0
+    assert state["errors"] == [{"stage": "select_jobs_tool", "kind": "invalid_output"}]
+
+
+def test_auth_failure_without_postings_is_blocked():
+    handler = Mock(return_value=httpx.Response(401))
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(http)
+        state = run(graph)
+    assert state["status"] == RunStatus.BLOCKED
+    assert state["search_queries"][0]["error"] == "authentication"
+    assert handler.call_count == 1
+
+
+def test_empty_page_before_auth_failure_still_reports_blocked():
+    handler = Mock(
+        side_effect=[
+            httpx.Response(200, json={"count": 0, "results": []}),
+            httpx.Response(401),
+        ]
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(http, max_calls=1, aliases=("Analytics Analyst",))
+        state = run(graph)
+    assert state["status"] == RunStatus.BLOCKED
+    assert state["collection_counts"] == {"fetched": 0, "unique": 0, "relevant": 0}
+    assert [record["error"] for record in state["search_queries"]] == [
+        None,
+        "authentication",
+    ]
+
+
+def test_explicit_dates_and_work_mode_are_checked_and_never_broadened():
+    handler = Mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "results": [
+                    row(1, "Senior Remote Data Analyst"),
+                    row(2, "Senior Data Analyst"),
+                    row(3, "Senior Remote Data Analyst", "2026-12-01"),
+                    row(4, "Remote Data Analyst"),
+                ],
+                "count": 4,
+            },
+        )
+    )
+    constraints = {
+        "work_mode": "remote",
+        "seniority": "senior",
+        "date_range": {"start": "2026-12-10", "end": "2026-12-12"},
+    }
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(http, target=4, constraints=constraints)
+        state = run(graph)
+    assert state["status"] == RunStatus.PARTIAL
+    assert state["relevant_posting_ids"] == ["adzuna:us:1"]
+    assert state["search_queries"][0]["query"]["lookback_days"] == 3
+    assert state["search_attempt"] == 0
+
+
+def test_full_per_attempt_page_budget_can_finish_without_recursion_error():
+    handler = Mock(
+        return_value=httpx.Response(
+            200, json={"results": [row(1, "Unrelated")], "count": 100}
+        )
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(
+            http, minimum=1, target=1, aliases=("Analytics Analyst",)
+        )
+        state = run(graph)
+    assert state["status"] == RunStatus.PARTIAL
+    assert state["search_attempt"] == 2
+    assert handler.call_count == state["tool_call_count"] == 24
+    assert state["collection_counts"] == {"fetched": 24, "unique": 1, "relevant": 0}
+
+
+def test_unsupported_country_stops_before_tool_selection():
+    handler = Mock(side_effect=AssertionError)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, tool_inputs = collection_graph(http, country="jp")
+        state = run(graph)
+    assert state["status"] == RunStatus.BLOCKED
+    assert "country code JP" in state["warnings"][0]
+    assert tool_inputs == []
+    handler.assert_not_called()
+
+
+def test_cli_reports_actual_collection_counts(capsys):
+    handler = Mock(return_value=httpx.Response(200, json={"results": [row(1), row(2)]}))
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(http)
+        assert main.run_cli(graph, "Data Analyst in Austin") == 0
+    assert "Fetched: 2 | Unique: 2 | Relevant: 2" in capsys.readouterr().out

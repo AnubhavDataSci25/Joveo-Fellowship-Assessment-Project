@@ -1,4 +1,4 @@
-"""Explicit graph for the search-planning milestone."""
+"""Explicit graph for search planning and evidence collection."""
 
 from functools import partial
 
@@ -17,8 +17,21 @@ from src.agent.nodes import (
     request_clarification,
 )
 from src.agent.routing import route_after_intake
+from src.agent.search import (
+    assess_postings,
+    broaden_search,
+    execute_jobs_tool,
+    finish_collection,
+    route_after_assessment,
+    route_selected_tool,
+    select_jobs_tool,
+    start_search,
+)
 from src.agent.state import TalentScoutState
 from src.config import Settings
+from src.schemas.common import RunStatus
+from src.services.adzuna import AdzunaClient
+from src.tools.jobs import create_search_jobs_tool
 
 
 class MissingClarificationError(ValueError):
@@ -30,6 +43,7 @@ def build_graph(
     model: BaseChatModel,
     *,
     checkpointer: InMemorySaver | None = None,
+    jobs_client: AdzunaClient | None = None,
 ) -> CompiledStateGraph:
     """Compile a graph whose dependencies are held outside checkpointed state."""
     graph = StateGraph(TalentScoutState)
@@ -56,10 +70,55 @@ def build_graph(
     graph.add_edge("request_clarification", "clarify")
     graph.add_edge("clarify", "intake")
     graph.add_edge("clarification_exhausted", END)
-    graph.add_edge("plan_search", END)
-    return graph.compile(
+    if jobs_client is None:
+        graph.add_edge("plan_search", END)
+    else:
+        jobs_tool = create_search_jobs_tool(jobs_client)
+        bound_model = model.bind_tools([jobs_tool])
+        graph.add_node("start_search", partial(start_search, now=jobs_client.now))
+        graph.add_node(
+            "select_jobs_tool",
+            partial(
+                select_jobs_tool,
+                settings=settings,
+                model=bound_model,
+                jobs_tool=jobs_tool,
+            ),
+        )
+        graph.add_node(
+            "execute_jobs_tool", partial(execute_jobs_tool, jobs_tool=jobs_tool)
+        )
+        graph.add_node("assess_postings", assess_postings)
+        graph.add_node("broaden_search", partial(broaden_search, settings=settings))
+        graph.add_node(
+            "finish_collection", partial(finish_collection, settings=settings)
+        )
+        graph.add_conditional_edges(
+            "plan_search",
+            lambda state: state["status"] == RunStatus.PLAN_READY,
+            {True: "start_search", False: END},
+        )
+        graph.add_conditional_edges(
+            "start_search",
+            lambda state: state["status"] == RunStatus.RUNNING,
+            {True: "select_jobs_tool", False: END},
+        )
+        graph.add_conditional_edges("select_jobs_tool", route_selected_tool)
+        graph.add_edge("execute_jobs_tool", "assess_postings")
+        graph.add_conditional_edges(
+            "assess_postings",
+            partial(route_after_assessment, settings=settings),
+            ["select_jobs_tool", "broaden_search", "finish_collection"],
+        )
+        graph.add_edge("broaden_search", "select_jobs_tool")
+        graph.add_edge("finish_collection", END)
+
+    compiled = graph.compile(
         checkpointer=checkpointer if checkpointer is not None else InMemorySaver()
     )
+    # The graph has three nodes per tool call, plus routing and finish nodes.
+    max_calls = (1 + settings.max_search_retries) * settings.max_tool_calls_per_search
+    return compiled.with_config({"recursion_limit": max(25, 3 * max_calls + 20)})
 
 
 def resume_clarification(

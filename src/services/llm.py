@@ -7,7 +7,8 @@ from groq import GroqError
 from httpx import HTTPError
 from langchain_core.exceptions import ModelError, OutputParserException
 from langchain_core.language_models import BaseChatModel, LanguageModelInput
-from langchain_core.runnables import RunnableConfig
+from langchain_core.messages import BaseMessage
+from langchain_core.runnables import Runnable, RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 from langsmith import tracing_context
@@ -18,6 +19,7 @@ from src.schemas.common import ErrorKind
 
 ModelProvider = Literal["google", "groq"]
 Reply = TypeVar("Reply", bound=BaseModel)
+PROVIDER_ERRORS = (GoogleAPIError, GroqError, HTTPError, ModelError)
 
 
 class StructuredCallError(RuntimeError):
@@ -74,6 +76,16 @@ def invoke_structured(
             return schema.model_validate(response)
     except (OutputParserException, ValidationError):
         raise StructuredCallError(ErrorKind.INVALID_OUTPUT) from None
-    except (GoogleAPIError, GroqError, HTTPError, ModelError):
+    except PROVIDER_ERRORS:
         raise StructuredCallError(ErrorKind.PROVIDER) from None
     raise StructuredCallError(ErrorKind.INVALID_OUTPUT)
+
+
+def invoke_tool_model(
+    model: Runnable[LanguageModelInput, BaseMessage], prompt: LanguageModelInput
+) -> BaseMessage:
+    try:
+        with tracing_context(enabled=False):
+            return model.invoke(prompt)
+    except PROVIDER_ERRORS:
+        raise StructuredCallError(ErrorKind.PROVIDER) from None
