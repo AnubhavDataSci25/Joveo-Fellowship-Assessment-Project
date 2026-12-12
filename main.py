@@ -1,4 +1,4 @@
-"""Console entry point for talent market search and posting collection."""
+"""Console entry point for talent market search and evidence analysis."""
 
 import argparse
 import json
@@ -49,7 +49,30 @@ def run_cli(graph: CompiledStateGraph, raw_request: str) -> int:
         print(json.dumps(state["search_plan"], ensure_ascii=False, indent=2))
         return 0
 
-    if state["status"] == RunStatus.COLLECTION_READY:
+    if (coverage := state.get("analysis_coverage")) is not None:
+        print(
+            "Analysis complete"
+            if state["status"] == RunStatus.ANALYSIS_READY
+            else "Analysis partial"
+        )
+        metrics = state["metrics"]
+        print(
+            f"Reviewed: {coverage['reviewed']['count']} of {coverage['eligible']['count']} | "
+            f"Retained: {metrics['demand']['relevant']['count']} | "
+            f"Skills analysed: {metrics['skills']['analysed']['count']}"
+        )
+        if distribution := metrics["compensation"]["distribution"]:
+            print(
+                f"Annual pay ({distribution['currency']}): "
+                f"Q1 {distribution['q1']:,.2f} | Median {distribution['median']:,.2f} | "
+                f"Q3 {distribution['q3']:,.2f}"
+            )
+        if skills := metrics["skills"]["top_skills"][:5]:
+            print(
+                "Top skills: "
+                + ", ".join(f"{skill['name']} ({skill['count']})" for skill in skills)
+            )
+    elif state["status"] == RunStatus.COLLECTION_READY:
         print("Collection complete")
     elif state["status"] == RunStatus.PARTIAL:
         print("Collection partial")
@@ -74,8 +97,14 @@ def main(argv: list[str] | None = None) -> int:
         "request", help="Hiring request, including role and location if known."
     )
     parser.add_argument("--provider", choices=["google", "groq"], default="google")
-    parser.add_argument(
+    stages = parser.add_mutually_exclusive_group()
+    stages.add_argument(
         "--plan-only", action="store_true", help="Stop after the validated search plan."
+    )
+    stages.add_argument(
+        "--analyse",
+        action="store_true",
+        help="Send permitted excerpts to the model and calculate metrics.",
     )
     args = parser.parse_args(argv)
 
@@ -92,7 +121,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_cli(build_graph(settings, model), args.request)
     with httpx.Client() as http:
         jobs = AdzunaClient(settings, http)
-        return run_cli(build_graph(settings, model, jobs_client=jobs), args.request)
+        return run_cli(
+            build_graph(settings, model, jobs_client=jobs, analyse=args.analyse),
+            args.request,
+        )
 
 
 if __name__ == "__main__":

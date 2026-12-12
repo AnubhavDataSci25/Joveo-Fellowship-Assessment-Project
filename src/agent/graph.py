@@ -9,6 +9,12 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, GraphOutput
 
+from src.agent.analysis import (
+    aggregate_analysis,
+    analyse_batch,
+    prepare_analysis,
+    route_batch_progress,
+)
 from src.agent.nodes import (
     clarification_exhausted,
     clarify,
@@ -30,6 +36,7 @@ from src.agent.search import (
 from src.agent.state import TalentScoutState
 from src.config import Settings
 from src.schemas.common import RunStatus
+from src.schemas.search import MAX_PAGE_SIZE
 from src.services.adzuna import AdzunaClient
 from src.tools.jobs import create_search_jobs_tool
 
@@ -44,6 +51,7 @@ def build_graph(
     *,
     checkpointer: InMemorySaver | None = None,
     jobs_client: AdzunaClient | None = None,
+    analyse: bool = False,
 ) -> CompiledStateGraph:
     """Compile a graph whose dependencies are held outside checkpointed state."""
     graph = StateGraph(TalentScoutState)
@@ -111,14 +119,37 @@ def build_graph(
             ["select_jobs_tool", "broaden_search", "finish_collection"],
         )
         graph.add_edge("broaden_search", "select_jobs_tool")
-        graph.add_edge("finish_collection", END)
+        if analyse:
+            graph.add_node(
+                "prepare_analysis", partial(prepare_analysis, settings=settings)
+            )
+            graph.add_node(
+                "analyse_batch", partial(analyse_batch, model=model, settings=settings)
+            )
+            graph.add_node(
+                "aggregate_analysis",
+                partial(aggregate_analysis, now=jobs_client.now, settings=settings),
+            )
+            graph.add_conditional_edges(
+                "finish_collection",
+                lambda state: state["status"] != RunStatus.BLOCKED,
+                {True: "prepare_analysis", False: END},
+            )
+            graph.add_conditional_edges("prepare_analysis", route_batch_progress)
+            graph.add_conditional_edges("analyse_batch", route_batch_progress)
+            graph.add_edge("aggregate_analysis", END)
+        else:
+            graph.add_edge("finish_collection", END)
 
     compiled = graph.compile(
         checkpointer=checkpointer if checkpointer is not None else InMemorySaver()
     )
     # The graph has three nodes per tool call, plus routing and finish nodes.
     max_calls = (1 + settings.max_search_retries) * settings.max_tool_calls_per_search
-    return compiled.with_config({"recursion_limit": max(25, 3 * max_calls + 20)})
+    max_batches = max_calls * MAX_PAGE_SIZE if analyse else 0
+    return compiled.with_config(
+        {"recursion_limit": max(25, 3 * max_calls + max_batches + 20)}
+    )
 
 
 def resume_clarification(

@@ -188,6 +188,22 @@ class MarketMetrics(Contract):
         return self
 
 
+class AnalysisCoverage(Contract):
+    eligible: EvidenceCount
+    reviewed: EvidenceCount
+    reviewed_relevant: EvidenceCount
+    screened_only: EvidenceCount
+    rejected: EvidenceCount
+    dated: EvidenceCount
+    known_employers: EvidenceCount
+    pay_checked: EvidenceCount
+    skills_analysed: EvidenceCount
+    truncated: EvidenceCount
+    complete_batches: list[Text]
+    partial_batches: list[Text]
+    failed_batches: list[Text]
+
+
 class Insight(Contract):
     dimension: Dimension
     finding: Text

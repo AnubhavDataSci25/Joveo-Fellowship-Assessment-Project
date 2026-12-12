@@ -25,6 +25,10 @@ class BatchResultRecord(TypedDict, extra_items=JsonValue):
 class BatchInput(TypedDict):
     batch_id: str
     posting_ids: list[str]
+    description_limits: dict[str, int]
+    truncated_ids: list[str]
+    estimated_tokens: int
+    over_budget: bool
 
 
 def merge_postings(
@@ -70,8 +74,10 @@ class TalentScoutState(TypedDict, total=False):
     postings: Annotated[list[PostingRecord], merge_postings]
     relevant_posting_ids: list[str]
     batches: list[BatchInput]
+    batch_index: int
     batch_results: Annotated[list[BatchResultRecord], merge_batch_results]
     metrics: JsonRecord | None
+    analysis_coverage: JsonRecord | None
     warnings: list[str]
     assumptions: list[str]
     errors: list[JsonRecord]
@@ -109,8 +115,10 @@ def initialize_state(
         postings=[],
         relevant_posting_ids=[],
         batches=[],
+        batch_index=0,
         batch_results=[],
         metrics=None,
+        analysis_coverage=None,
         warnings=[],
         assumptions=[],
         errors=[],

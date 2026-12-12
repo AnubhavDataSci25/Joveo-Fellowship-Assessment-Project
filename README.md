@@ -1,6 +1,6 @@
 # Talent Market Scout
 
-A Joveo Fellowship project to turn a hiring request into a talent market brief backed by job ads. The CLI clarifies requests, plans a search, and collects postings from Adzuna.
+A Joveo Fellowship project to turn a hiring request into a talent market brief backed by job ads. The CLI clarifies requests, plans a search, collects Adzuna postings, and can analyse them in batches.
 
 ## Windows setup
 
@@ -25,7 +25,7 @@ python -m ruff format --check .
 
 The tests use synthetic responses and do not need API accounts.
 
-## Run the collection CLI
+## Run the search and analysis CLI
 
 Set `GOOGLE_API_KEY`, `ADZUNA_APP_ID`, and `ADZUNA_APP_KEY` in your local `.env` or shell environment. Use free-tier credentials for the following commands.
 
@@ -38,6 +38,14 @@ python main.py "Data Analyst in Bengaluru, India" --plan-only
 Answer any clarification questions in the same terminal. If required details are still missing after `MAX_CLARIFICATION_ROUNDS`, the CLI exits with the missing fields. To use Groq, set `GROQ_API_KEY` and pass `--provider groq`. The `--plan-only` option prints the validated plan and needs only the selected model's credentials.
 
 Collection reports fetched rows, unique ads, and relevant ads. A partial result identifies sparse coverage or an interrupted search and preserves what was retrieved. An authentication failure with no evidence exits as blocked. Search state lives in memory for the life of the CLI process. See the [graph and state lifecycle](docs/ARCHITECTURE.md) and [Adzuna API terms](https://developer.adzuna.com/docs/terms_of_service).
+
+Use `--analyse` when your data source and account allow the selected model provider to process the posting excerpts. This mode shows review coverage, annual salary quartiles for one currency when available, and the most frequent extracted skills.
+
+```powershell
+python main.py "Data Analyst in Austin, Texas, United States" --analyse
+```
+
+`BATCH_SIZE` and `BATCH_TOKEN_BUDGET` limit each extraction batch. The token estimate includes allowances for prompt framing, schema and output. A failed batch is reported as partial coverage and successful results remain available.
 
 ## Live provider checks
 

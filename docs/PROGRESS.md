@@ -91,7 +91,7 @@ The collection graph binds `search_jobs` to the selected LLM and executes only a
 
 The search checks relevance before deciding whether to stop or broaden. The attempt budget is `MAX_TOOL_CALLS_PER_SEARCH` pages per scope, with up to two broader scopes. Broadening can introduce approved aliases and extend the default lookback. Geographic scope and explicit dates carry through every attempt. HTTP retries use a separate budget and honor a bounded `Retry-After` wait. A provider error preserves earlier evidence and reports partial or blocked status according to the evidence available. See the [collection graph and screening rules](ARCHITECTURE.md).
 
-Live verification is pending because this checkout has no configured model or Adzuna credentials. Real posting IDs and account quotas remain unverified. The [CLI instructions](../README.md#run-the-collection-cli) cover local setup and the collection command.
+Live verification is pending because this checkout has no configured model or Adzuna credentials. Real posting IDs and account quotas remain unverified. The [CLI instructions](../README.md#run-the-search-and-analysis-cli) cover local setup and the collection command.
 
 ### Verification
 
@@ -117,3 +117,17 @@ The first observation supplies the canonical ad fields. Later observations retai
 | --- | --- |
 | `python -m pytest -q` | 106 passed, 0 failed, 0 skipped, including all Phase 4 regression cases. |
 | `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. |
+
+## Phase 6 — LLM batch analysis and deterministic aggregation
+
+**Status** `ready_for_commit`. Phase 6 acceptance was verified offline.
+
+The `--analyse` CLI path submits bounded batches sequentially, validates the returned batch and evidence IDs, and checks extracted skills against the excerpt. Deterministic metrics use unique posting-level evidence. Salary Q1, median and Q3 use NumPy 2.4.6 over individual annualized midpoints in one currency cohort. The phase adds metric-specific coverage for reviewed and screened-only ads, missing evidence, clipped input, and partial or failed batches. See the [batch and metric rules](ARCHITECTURE.md#batch-analysis-and-metric-coverage).
+
+| Check (using the virtual environment) | Result |
+| --- | --- |
+| `python -m pytest -q` | 118 passed, 0 failed, 0 skipped. The suite exercises 201 synthetic postings, validates partial and failed batches, and checks independent expected quartiles. |
+| `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. |
+| `python main.py --help` and local `BatchAnalysis` schema binding | Help shows `--analyse`. Both SDK bindings constructed with synthetic keys. Zero live calls. |
+
+Live extraction remains unverified because neither a model key nor Adzuna credentials are configured. Use the [analysis CLI](../README.md#run-the-search-and-analysis-cli) with data permitted for model processing.

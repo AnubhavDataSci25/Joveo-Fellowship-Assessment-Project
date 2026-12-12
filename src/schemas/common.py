@@ -28,6 +28,7 @@ class RunStatus(StrEnum):
     AWAITING_INPUT = "awaiting_input"
     PLAN_READY = "plan_ready"
     COLLECTION_READY = "collection_ready"
+    ANALYSIS_READY = "analysis_ready"
     COMPLETE = "complete"
     PARTIAL = "partial"
     BLOCKED = "blocked"
@@ -37,6 +38,7 @@ class ErrorKind(StrEnum):
     CONFIGURATION = "configuration"
     INVALID_OUTPUT = "invalid_output"
     PROVIDER = "provider"
+    INPUT_BUDGET = "input_budget"
 
 
 class RunError(Contract):

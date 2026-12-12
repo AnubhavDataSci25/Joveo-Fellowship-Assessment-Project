@@ -1,4 +1,4 @@
-# Search planning and posting collection
+# Search planning, posting collection, and batch analysis
 
 By default, the CLI continues from a validated plan into Adzuna search. The `--plan-only` path ends with the validated plan.
 
@@ -23,7 +23,13 @@ flowchart TD
     assess -->|Sparse and scope can broaden| broaden["broaden_search"]
     broaden --> select
     assess -->|Enough evidence, exhausted or failed| collection["finish_collection"]
-    collection --> finish
+    collection -->|Collection only or blocked| finish
+    collection -->|Analysis requested| prepare["prepare_analysis"]
+    prepare -->|Batch pending| analyse["analyse_batch"]
+    prepare -->|No candidates| aggregate["aggregate_analysis"]
+    analyse -->|More batches| analyse
+    analyse -->|All batches attempted| aggregate
+    aggregate --> finish
 ```
 
 - **Intake** validates the original request and the ordered question-and-answer history with `IntakeResult`. For a blank initial request, it asks for the role and location directly. A blank reply consumes a round and leaves prior questions pending without another model call.
@@ -49,8 +55,17 @@ The [state field reference](PROGRESS.md#state-fields) lists the full shared stat
 | `messages`, `tool_call_count`, `search_action` | Preserve model/tool pairs, count accepted page calls, and drive the collection routes. |
 | `postings`, `relevant_posting_ids`, `collection_counts`, `duplicates_removed` | Keep canonical ads and their source observations, screened IDs, fetched/unique/relevant totals, and the number of duplicate observations removed. Provider totals stay attached to individual queries. |
 | `pay_cohorts` | Groups relevant posting IDs with usable annualized pay by native currency. |
+| `batches`, `batch_index`, `batch_results` | Store ordered batches with their estimated cost and excerpt limits, the processing position, and validated outcomes keyed by batch ID. |
+| `metrics`, `analysis_coverage` | Store demand, compensation and skill metrics alongside per-metric evidence counts and complete, partial and failed batch IDs. |
 
-The remaining fields support the later retrieval, analysis and reporting phases. The compiled graph holds the injected model and an `InMemorySaver` outside the serialized state. Each thread has its own checkpoint history, and restarting the process clears that history. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+The compiled graph holds the injected model and an `InMemorySaver` outside the serialized state. Each thread has its own checkpoint history, and restarting the process clears that history. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+
+### Batch analysis and metric coverage
+
+- `--analyse` sends only the bounded request context and one batch at a time. The estimate uses UTF-8 payload size with reserves for framing, schema and generated fields. It is an estimate rather than a provider token count. A single oversized excerpt is clipped and tracked by evidence ID. A record whose minimum input still exceeds the budget gets an explicit failed batch.
+- Pydantic and the graph validate the batch ID, evidence IDs and coverage status. Malformed responses receive up to one retry with validation feedback. Skills require literal support in the submitted excerpt and aliases count once per ad. Salary observations can only echo Phase 5 disclosures.
+- Ads rejected by the model leave the demand cohort. Ads a failed or partial batch did not review stay in the screened cohort. Their deterministic dates, employer and Phase 5 pay evidence can still contribute. Skill coverage requires a successfully reviewed relevant ad and a usable excerpt. Reports carry reviewed, screened-only, rejected, dated, employer, pay and skill evidence IDs.
+- Recency uses inclusive 7- and 30-day windows relative to the run's UTC reference time. Salary quartiles use linear interpolation over individual annualized salary midpoints. The requested currency is used if available. When currency is unspecified, the largest cohort is selected, with an alphabetical tie-break. Currencies stay separate and an empty cohort yields a null distribution.
 
 ### Posting identity and compensation
 

@@ -44,6 +44,7 @@ class Settings(BaseModel):
     max_clarification_rounds: PositiveInt = 2
     initial_lookback_days: PositiveInt = 30
     batch_size: PositiveInt = 25
+    batch_token_budget: int = Field(default=8000, ge=3000)
     max_batch_concurrency: PositiveInt = 2
     max_tool_calls_per_search: PositiveInt = 8
     http_timeout_seconds: PositiveInt = 20
