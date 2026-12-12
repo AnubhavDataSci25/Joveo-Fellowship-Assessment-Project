@@ -26,6 +26,7 @@ class Contract(BaseModel):
 class RunStatus(StrEnum):
     RUNNING = "running"
     AWAITING_INPUT = "awaiting_input"
+    PLAN_READY = "plan_ready"
     COMPLETE = "complete"
     PARTIAL = "partial"
     BLOCKED = "blocked"

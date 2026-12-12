@@ -1,6 +1,6 @@
 # Talent Market Scout
 
-A Joveo Fellowship project to turn a hiring request into a talent market brief backed by job ads. The repository includes provider readiness checks, validated data contracts and the typed state that will drive the workflow.
+A Joveo Fellowship project to turn a hiring request into a talent market brief backed by job ads. The CLI currently interprets a hiring request, asks for clarification when needed, and produces a validated search plan.
 
 ## Windows setup
 
@@ -24,6 +24,19 @@ python -m ruff format --check .
 ```
 
 The tests use synthetic responses and do not need API accounts.
+
+## Run the search-planning CLI
+
+Set `GOOGLE_API_KEY` in your local `.env` or shell environment, then run:
+
+```powershell
+python main.py "Data Analyst in Austin, Texas, United States"
+python main.py "Engineer, Texas"
+```
+
+For the second request, answer the questions in the same terminal when they appear. For example, specify a backend software engineer in Austin. The CLI prints the plan as JSON when the request is clear. If required details are still missing after `MAX_CLARIFICATION_ROUNDS`, the CLI exits with the missing fields. To use Groq, set `GROQ_API_KEY` and pass `--provider groq`.
+
+The current milestone ends at `plan_ready`. Its checkpoint lives in memory for the life of the CLI process. See the [graph and state lifecycle](docs/ARCHITECTURE.md).
 
 ## Live provider checks
 

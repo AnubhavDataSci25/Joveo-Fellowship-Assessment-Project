@@ -64,3 +64,21 @@ Persist validated Pydantic contracts with `model_dump(mode="json")`. LangGraph's
 | `git diff --check` | Passed. |
 
 The Phase 1 live readiness items remain pending. Phase 2 verifies contract validation, serialization and local SDK bindings. Runtime orchestration and the interpretation of claims in generated prose are addressed in later phases.
+
+## Phase 3 — StateGraph and human-in-the-loop
+
+**Status** `ready_for_commit`. Phase 3 acceptance was verified with synthetic model responses.
+
+The CLI runs a compiled LangGraph `StateGraph` with an `InMemorySaver`. Clear requests go straight to planning. Ambiguous requests pause for up to three targeted questions per round and resume on the same thread after the CLI checks the exact pending interrupt ID. Earlier questions and replies go back through intake. Once the clarification budget is exhausted, the CLI reports the remaining fields. The terminal `plan_ready` result contains a plan validated against the request and configured budget. See the [graph diagram and state lifecycle](ARCHITECTURE.md).
+
+### Verification
+
+| Check (using the virtual environment) | Result |
+| --- | --- |
+| `python -m pytest -q tests/test_graph.py` | 15 passed. Covers clear and ambiguous paths, pause/resume, replays, wrong-thread and duplicate answers, bounded follow-up, scope checks, and the CLI. |
+| `python -m pytest -q` | 57 passed, 0 failed, 0 skipped. Includes 42 tests from Phases 1 and 2. |
+| `python -m ruff check .`, `python -m ruff format --check .` and `python -m pip check` | All passed. |
+| `python main.py --help` and `python main.py "Data Analyst in Austin, Texas, United States"` | Help rendered. The request exited with code 2 and the expected missing-key message. Zero live calls. |
+| Mermaid topology generated locally from the compiled graph; `git diff --check` | Verified; whitespace check passed. |
+
+Live CLI validation remains pending because this checkout has neither a Google nor a Groq API key. Checkpoints last for the life of the CLI process. The optional plan-approval interrupt is deferred to the UI phase.

@@ -1,4 +1,4 @@
-"""Checkpoint-friendly state and reducers for the future graph."""
+"""Checkpoint-friendly state and reducers for the scout graph."""
 
 from itertools import chain
 from typing import Annotated, Required

@@ -222,7 +222,7 @@ class HiringOutlook(Contract):
 
 class ClarificationExchange(Contract):
     questions: Annotated[list[Text], Field(min_length=1, max_length=3)]
-    answer: Text
+    answer: str
 
 
 class SearchAttempt(Contract):
