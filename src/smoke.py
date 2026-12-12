@@ -7,8 +7,6 @@ from collections.abc import Callable
 import httpx
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import tool
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_groq import ChatGroq
 from langsmith import tracing_context
 from pydantic import BaseModel, ConfigDict
 
@@ -19,6 +17,7 @@ from src.config import (
     Settings,
     load_settings,
 )
+from src.services.llm import create_chat_model, invoke_structured
 
 
 class SmokeReply(BaseModel):
@@ -51,11 +50,10 @@ def check_tool_call(model: BaseChatModel) -> str:
 
 
 def check_structured_output(model: BaseChatModel, *, strict: bool) -> str:
-    options = {"strict": True} if strict else {}
-    reply = model.with_structured_output(
-        SmokeReply, method="json_schema", **options
-    ).invoke("Set the status field to ok.")
-    if not isinstance(reply, SmokeReply) or reply.status != "ok":
+    reply = invoke_structured(
+        model, SmokeReply, "Set the status field to ok.", strict=strict
+    )
+    if reply.status != "ok":
         raise SmokeCheckError
     return "validated the Pydantic reply"
 
@@ -110,20 +108,7 @@ def run_provider(provider: Provider, settings: Settings, country: str) -> bool:
     if provider == "adzuna":
         return report(provider, lambda: check_adzuna(settings, country))
 
-    options = {"timeout": settings.http_timeout_seconds, "max_retries": 0}
-    if provider == "google":
-        model = ChatGoogleGenerativeAI(
-            model=settings.primary_model,
-            api_key=settings.google_api_key,
-            vertexai=False,
-            **options,
-        )
-    else:
-        model = ChatGroq(
-            model=settings.fallback_model,
-            api_key=settings.groq_api_key,
-            **options,
-        )
+    model = create_chat_model(settings, provider)
     tool_ok = report(f"{provider} tool calling", lambda: check_tool_call(model))
     schema_ok = report(
         f"{provider} structured output",

@@ -7,17 +7,17 @@ from langchain_core.messages import AIMessage
 
 from src import smoke
 from src.config import Settings
+from src.services import llm
 
 
 def test_missing_credentials_skip_without_starting_clients(monkeypatch, capsys):
     monkeypatch.setattr(smoke, "load_settings", Settings)
-    for name in ("ChatGoogleGenerativeAI", "ChatGroq", "check_adzuna"):
+    for name in ("create_chat_model", "check_adzuna"):
         monkeypatch.setattr(smoke, name, Mock(side_effect=AssertionError))
 
     assert smoke.main(["all"]) == 1
     assert capsys.readouterr().out.count("SKIP") == 3
-    smoke.ChatGoogleGenerativeAI.assert_not_called()
-    smoke.ChatGroq.assert_not_called()
+    smoke.create_chat_model.assert_not_called()
     smoke.check_adzuna.assert_not_called()
 
 
@@ -42,7 +42,7 @@ def test_model_checks_tool_call_and_schema_separately(
     model.with_structured_output.return_value.invoke.return_value = smoke.SmokeReply(
         status="ok"
     )
-    monkeypatch.setattr(smoke, constructor, Mock(return_value=model))
+    monkeypatch.setattr(llm, constructor, Mock(return_value=model))
     settings = Settings(google_api_key="synthetic-key", groq_api_key="synthetic-key")
 
     assert smoke.run_provider(provider, settings, "in")

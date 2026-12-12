@@ -32,3 +32,35 @@ Tested on Windows with Python 3.11.9. The Windows launcher did not find the inst
 | `python -m src.smoke all --adzuna-country in` | 0 provider calls. Google, Groq and Adzuna skipped due to missing credentials. Command exited with code 1 as intended. |
 
 The README documents how to configure the keys locally and run the India and US probes. Live model availability, account quotas, region access and usable Adzuna responses remain unverified.
+
+## Phase 2 — Typed state, schemas and service abstractions
+
+**Status** `ready_for_commit`. Phase 2 acceptance was verified offline.
+
+The contracts cover hiring intake, search plans, normalized postings, batch observations, metrics and the market brief. Evidence counts must match distinct IDs, relevant sources must resolve, and unknown pay fields can stay null. The model factory builds only the selected provider. The structured-call helper accepts a model instance, requests native JSON Schema and validates the result with Pydantic. The Phase 1 smoke command uses the same factory and helper. Intake and search each have a versioned prompt paired with their response schema.
+
+### State fields
+
+| Fields | Role |
+| --- | --- |
+| `run_id`, `raw_request`, `request` | Stable run identifier, original input and current validated hiring draft or request |
+| `missing_fields`, `clarification_questions`, `clarification_history`, `clarification_rounds`, `request_clear` | Pending questions, completed exchanges, rounds used and intake outcome |
+| `search_plan`, `plan_approved`, `search_attempt`, `search_history` | Current plan, approval flag, zero-based search attempt and attempt records |
+| `messages`, `tool_call_count` | LangChain message history and cumulative tool usage |
+| `postings`, `relevant_posting_ids` | Normalized evidence records and the IDs selected for relevance |
+| `batches`, `batch_results`, `metrics` | Batch inputs by posting ID, validated extraction results and aggregated evidence metrics |
+| `warnings`, `assumptions`, `errors` | Coverage notes, methodological assumptions and typed, sanitized error records |
+| `brief`, `markdown`, `status` | Validated report payload, rendered report text and run status |
+
+Persist validated Pydantic contracts with `model_dump(mode="json")`. LangGraph's message reducer updates messages by ID. Posting and batch reducers replace the entire record for an existing ID and preserve its first position. A retried write for the same ID therefore updates one record. Model clients and credentials belong outside state, and the thread ID belongs in the graph invocation configuration. [LangGraph message reducer](https://reference.langchain.com/python/langgraph/graph/message/add_messages) · [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+
+### Verification
+
+| Check (using the virtual environment) | Result |
+| --- | --- |
+| `python -m pytest -q` | 42 passed, 0 failed, 0 skipped, including the 11 Phase 1 regression cases. Posting data and model responses were synthetic. |
+| `python -m ruff check .`, `python -m ruff format --check .` and `python -m pip check` | All passed. |
+| Local native JSON-schema bindings for `IntakeResult`, `SearchPlan` and `MarketBrief` | Constructed successfully with both installed SDKs using synthetic credentials. Zero API calls. |
+| `git diff --check` | Passed. |
+
+The Phase 1 live readiness items remain pending. Phase 2 verifies contract validation, serialization and local SDK bindings. Runtime orchestration and the interpretation of claims in generated prose are addressed in later phases.
