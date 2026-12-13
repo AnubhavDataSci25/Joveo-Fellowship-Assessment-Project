@@ -29,7 +29,9 @@ flowchart TD
     prepare -->|No candidates| aggregate["aggregate_analysis"]
     analyse -->|More batches| analyse
     analyse -->|All batches attempted| aggregate
-    aggregate --> finish
+    aggregate -->|Metrics only| finish
+    aggregate -->|Brief requested| brief["synthesize_brief"]
+    brief --> finish
 ```
 
 - **Intake** validates the original request and the ordered question-and-answer history with `IntakeResult`. For a blank initial request, it asks for the role and location directly. A blank reply consumes a round and leaves prior questions pending without another model call.
@@ -57,6 +59,7 @@ The [state field reference](PROGRESS.md#state-fields) lists the full shared stat
 | `pay_cohorts` | Groups relevant posting IDs with usable annualized pay by native currency. |
 | `batches`, `batch_index`, `batch_results` | Store ordered batches with their estimated cost and excerpt limits, the processing position, and validated outcomes keyed by batch ID. |
 | `metrics`, `analysis_coverage` | Store demand, compensation and skill metrics alongside per-metric evidence counts and complete, partial and failed batch IDs. |
+| `analysis_as_of`, `brief`, `markdown` | Record the reference time for recency, the validated report, and its derived Markdown. |
 
 The compiled graph holds the injected model and an `InMemorySaver` outside the serialized state. Each thread has its own checkpoint history, and restarting the process clears that history. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
 
@@ -66,6 +69,15 @@ The compiled graph holds the injected model and an `InMemorySaver` outside the s
 - Pydantic and the graph validate the batch ID, evidence IDs and coverage status. Malformed responses receive up to one retry with validation feedback. Skills require literal support in the submitted excerpt and aliases count once per ad. Salary observations can only echo Phase 5 disclosures.
 - Ads rejected by the model leave the demand cohort. Ads a failed or partial batch did not review stay in the screened cohort. Their deterministic dates, employer and Phase 5 pay evidence can still contribute. Skill coverage requires a successfully reviewed relevant ad and a usable excerpt. Reports carry reviewed, screened-only, rejected, dated, employer, pay and skill evidence IDs.
 - Recency uses inclusive 7- and 30-day windows relative to the run's UTC reference time. Salary quartiles use linear interpolation over individual annualized salary midpoints. The requested currency is used if available. When currency is unspecified, the largest cohort is selected, with an alphabetical tie-break. Currencies stay separate and an empty cohort yields a null distribution.
+
+### Brief synthesis and export
+
+- Python assembles grounded finding options and fixes their numbers, source IDs, confidence and wording before synthesis. The model selects one available finding per dimension and a summary focus using a Pydantic selection schema. A failed or invalid selection uses the same deterministic findings and records the fallback in the run notes.
+- Each insight cites reviewed postings that support its claim. High confidence requires at least 50 supporting ads and 80% metric coverage. Medium requires at least 15 and 50%. Compensation also requires at least 50% or 20% disclosure, respectively. An upstream partial result downgrades High or Medium by one level.
+- The title recommendation uses observed title frequency in reviewed, source-linked ads. Skills come from the verified skill ranking. A salary recommendation uses Q1–Q3 for one native-currency cohort and requires at least three reviewed ads with usable pay in that cohort.
+- The employer-side outlook uses 30-day activity, employer spread and recurring skills. Defaults require at least 10 recent postings and three employers, with 30 recent postings as the high-activity threshold. Adequate date, employer and review coverage is required for a directional label. Sparse evidence yields provisional Competitive. The policy has no candidate-supply or time-to-hire inputs.
+- The brief recalculates report metrics over linkable postings when an ad has no primary or alternate URL. Run notes preserve raw collection counts, clarification questions and answers, and query-level history. A successful empty search can produce a provisional brief. A blocked search stops before synthesis.
+- JSON serializes the validated brief, and the Markdown renderer uses the same object. With `--output-dir`, both UTF-8 files go in a new run directory. If a write fails, the exporter cleans up the files it created.
 
 ### Posting identity and compensation
 

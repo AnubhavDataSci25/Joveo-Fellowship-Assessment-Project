@@ -1,6 +1,6 @@
 # Talent Market Scout
 
-A Joveo Fellowship project to turn a hiring request into a talent market brief backed by job ads. The CLI clarifies requests, plans a search, collects Adzuna postings, and can analyse them in batches.
+A Joveo Fellowship project that turns a hiring request into a talent market brief backed by job ads. The CLI clarifies requests, collects Adzuna postings, and can analyse them and export an evidence-linked brief.
 
 ## Windows setup
 
@@ -46,6 +46,14 @@ python main.py "Data Analyst in Austin, Texas, United States" --analyse
 ```
 
 `BATCH_SIZE` and `BATCH_TOKEN_BUDGET` limit each extraction batch. The token estimate includes allowances for prompt framing, schema and output. A failed batch is reported as partial coverage and successful results remain available.
+
+Use `--brief` for the full analysis and Markdown brief. The same data-source permissions as `--analyse` apply. Adding `--output-dir` saves `brief.json` and `brief.md` together in a new directory named for the run.
+
+```powershell
+python main.py "Data Analyst in Austin, Texas, United States" --brief --output-dir artifacts
+```
+
+The brief shows confidence, supporting source IDs, and a directional outlook for the sampled employer activity. A sparse search can produce a provisional outlook and a null salary band. See the [brief policies](docs/ARCHITECTURE.md#brief-synthesis-and-export).
 
 ## Live provider checks
 

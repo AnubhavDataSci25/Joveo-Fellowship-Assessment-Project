@@ -50,6 +50,9 @@ class Settings(BaseModel):
     http_timeout_seconds: PositiveInt = 20
     max_http_attempts: PositiveInt = 3
     max_llm_attempts: PositiveInt = 2
+    outlook_min_recent: PositiveInt = 10
+    outlook_high_recent: PositiveInt = 30
+    outlook_min_employers: PositiveInt = 3
     enable_plan_approval: bool = False
 
     @field_validator(
@@ -69,6 +72,8 @@ class Settings(BaseModel):
     def check_posting_thresholds(self) -> Self:
         if self.min_relevant_postings > self.target_postings:
             raise ValueError("MIN_RELEVANT_POSTINGS must not exceed TARGET_POSTINGS")
+        if self.outlook_high_recent <= self.outlook_min_recent:
+            raise ValueError("OUTLOOK_HIGH_RECENT must exceed OUTLOOK_MIN_RECENT")
         return self
 
     def require_credentials(self, provider: Provider) -> None:

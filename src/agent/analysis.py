@@ -195,10 +195,11 @@ def aggregate_analysis(
             : batch["description_limits"].get(key)
         ].strip()
     }
+    as_of = now()
     metrics, coverage = aggregate_market(
         eligible.values(),
         ordered_results,
-        as_of=now(),
+        as_of=as_of,
         requested_currency=request.currency,
         truncated_ids=(key for batch in batches for key in batch["truncated_ids"]),
         excerpt_ids=excerpt_ids,
@@ -233,6 +234,7 @@ def aggregate_analysis(
     return {
         "metrics": metrics.model_dump(mode="json"),
         "analysis_coverage": coverage.model_dump(mode="json"),
+        "analysis_as_of": as_of.isoformat(),
         "status": RunStatus.PARTIAL.value
         if partial
         else RunStatus.ANALYSIS_READY.value,

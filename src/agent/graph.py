@@ -22,6 +22,7 @@ from src.agent.nodes import (
     plan_search,
     request_clarification,
 )
+from src.agent.report import synthesize_brief
 from src.agent.routing import route_after_intake
 from src.agent.search import (
     assess_postings,
@@ -38,6 +39,7 @@ from src.config import Settings
 from src.schemas.common import RunStatus
 from src.schemas.search import MAX_PAGE_SIZE
 from src.services.adzuna import AdzunaClient
+from src.services.llm import ModelProvider
 from src.tools.jobs import create_search_jobs_tool
 
 
@@ -52,8 +54,11 @@ def build_graph(
     checkpointer: InMemorySaver | None = None,
     jobs_client: AdzunaClient | None = None,
     analyse: bool = False,
+    brief: bool = False,
+    provider: ModelProvider | None = None,
 ) -> CompiledStateGraph:
     """Compile a graph whose dependencies are held outside checkpointed state."""
+    analyse = analyse or brief
     graph = StateGraph(TalentScoutState)
     graph.add_node("intake", partial(intake, model=model))
     graph.add_node("request_clarification", request_clarification)
@@ -137,7 +142,20 @@ def build_graph(
             )
             graph.add_conditional_edges("prepare_analysis", route_batch_progress)
             graph.add_conditional_edges("analyse_batch", route_batch_progress)
-            graph.add_edge("aggregate_analysis", END)
+            if brief:
+                graph.add_node(
+                    "synthesize_brief",
+                    partial(
+                        synthesize_brief,
+                        model=model,
+                        settings=settings,
+                        provider=provider,
+                    ),
+                )
+                graph.add_edge("aggregate_analysis", "synthesize_brief")
+                graph.add_edge("synthesize_brief", END)
+            else:
+                graph.add_edge("aggregate_analysis", END)
         else:
             graph.add_edge("finish_collection", END)
 

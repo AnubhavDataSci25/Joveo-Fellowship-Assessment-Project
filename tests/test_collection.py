@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from unittest.mock import Mock
 
 import httpx
+import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.runnables import RunnableLambda
 
@@ -12,10 +13,12 @@ import main
 from src.agent.graph import build_graph
 from src.agent.state import initialize_state
 from src.config import Settings
+from src.schemas.brief import BriefSelection, MarketBrief
 from src.schemas.common import RunStatus
 from src.schemas.hiring import IntakeResult, SearchPlan
 from src.schemas.postings import BatchAnalysis
 from src.services.adzuna import AdzunaClient
+from src.utils.export import render_markdown
 
 
 def row(job_id, title="Data Analyst", date="2026-12-11"):
@@ -39,6 +42,8 @@ def collection_graph(
     country="us",
     constraints=None,
     extract=None,
+    select_brief=None,
+    clarify=False,
 ):
     settings = Settings(
         adzuna_app_id="synthetic-id",
@@ -69,6 +74,21 @@ def collection_graph(
         if schema is BatchAnalysis:
             assert extract is not None
             return RunnableLambda(extract)
+        if schema is BriefSelection:
+            assert select_brief is not None
+            return RunnableLambda(select_brief)
+        if schema is IntakeResult and clarify:
+            return RunnableLambda(
+                lambda prompt: (
+                    {
+                        "request": {"country_code": country},
+                        "missing_fields": ["role", "location"],
+                        "clarification_questions": ["Which role and city?"],
+                    }
+                    if prompt.to_messages()[-1].content.endswith("[]")
+                    else replies[schema]
+                )
+            )
         return RunnableLambda(lambda _: replies[schema])
 
     model.with_structured_output.side_effect = bind_schema
@@ -98,7 +118,12 @@ def collection_graph(
         settings, http, sleep=Mock(), now=lambda: datetime(2026, 12, 12, tzinfo=UTC)
     )
     return build_graph(
-        settings, model, jobs_client=client, analyse=extract is not None
+        settings,
+        model,
+        jobs_client=client,
+        analyse=extract is not None,
+        brief=select_brief is not None,
+        provider="groq",
     ), tool_inputs
 
 
@@ -364,3 +389,104 @@ def test_collection_graph_runs_isolated_analysis_and_reports_metrics(capsys):
     assert "Median 93,600.00" in output
     assert "SQL (2), PostgreSQL (1)" in output
     assert "Requires SQL" not in str(tool_inputs)
+
+
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_cli_exports_matching_json_and_markdown_after_clear_or_ambiguous_intake(
+    ambiguous,
+    tmp_path,
+    monkeypatch,
+    capsys,
+):
+    rows = [
+        {**row(index), "description": f"Requires SQL. Salary: USD {salary} per year."}
+        for index, salary in enumerate([40_000, 60_000, 100_000], 1)
+    ]
+    handler = Mock(return_value=httpx.Response(200, json={"results": rows, "count": 3}))
+    answer = Mock(return_value="Data Analyst in Austin")
+    monkeypatch.setattr("builtins.input", answer)
+
+    def extract(prompt):
+        ads = json.loads(
+            prompt.to_messages()[-1].content.split("Postings JSON: ", 1)[1]
+        )
+        return {
+            "batch_id": "batch-0001",
+            "analysed_ids": [item["evidence_id"] for item in ads],
+            "status": "complete",
+            "observations": [
+                {
+                    "evidence_id": item["evidence_id"],
+                    "relevant": True,
+                    "reason": "Fixture relevance",
+                    "required_skills": ["SQL"],
+                }
+                for item in ads
+            ],
+        }
+
+    def select(prompt):
+        evidence = prompt.to_messages()[-1].content
+        assert "Requires SQL" not in evidence and "adzuna:us:1" in evidence
+        return {
+            "demand": "recency",
+            "compensation": "quartiles",
+            "skills": "leading_skill",
+            "summary_focus": "compensation",
+        }
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(
+            http,
+            target=3,
+            extract=extract,
+            select_brief=select,
+            clarify=ambiguous,
+        )
+        request = "Engineer, Texas" if ambiguous else "Data Analyst, Austin"
+        assert main.run_cli(graph, request, output_dir=tmp_path) == 0
+
+    bundle = next(tmp_path.iterdir())
+    brief = MarketBrief.model_validate_json(
+        (bundle / "brief.json").read_text(encoding="utf-8")
+    )
+    markdown = (bundle / "brief.md").read_text(encoding="utf-8")
+    assert markdown == render_markdown(brief)
+    assert "USD 50,000.00 to 80,000.00" in markdown
+    assert brief.recommendations.salary_band.minimum == 50_000
+    assert len(brief.sources) == len(brief.recommendations.salary_evidence_ids) == 3
+    assert brief.run_notes.search_attempts[0].queries[0].fetched == 3
+    assert brief.run_notes.synthesis == "model_selected"
+    assert bool(brief.run_notes.questions_and_answers) == ambiguous
+    assert answer.call_count == int(ambiguous)
+    output = capsys.readouterr()
+    assert markdown in output.out and "Saved" in output.err
+
+
+@pytest.mark.parametrize("blocked", [False, True])
+def test_cli_distinguishes_successful_empty_search_from_failed_search(
+    blocked, tmp_path
+):
+    reply = (
+        httpx.Response(401)
+        if blocked
+        else httpx.Response(200, json={"results": [], "count": 0})
+    )
+    with httpx.Client(transport=httpx.MockTransport(lambda _: reply)) as http:
+        graph, _ = collection_graph(
+            http,
+            extract=Mock(side_effect=AssertionError),
+            select_brief=Mock(side_effect=AssertionError),
+        )
+        assert main.run_cli(graph, "Data Analyst, Austin", output_dir=tmp_path) == int(
+            blocked
+        )
+    exported = list(tmp_path.rglob("brief.json"))
+    if blocked:
+        assert exported == []
+    else:
+        brief = MarketBrief.model_validate_json(exported[0].read_text(encoding="utf-8"))
+        assert brief.metrics.demand.relevant.count == 0
+        assert brief.recommendations.salary_band is None
+        assert brief.hiring_outlook.provisional
+        assert brief.hiring_outlook.label == "Competitive"

@@ -131,3 +131,19 @@ The `--analyse` CLI path submits bounded batches sequentially, validates the ret
 | `python main.py --help` and local `BatchAnalysis` schema binding | Help shows `--analyse`. Both SDK bindings constructed with synthetic keys. Zero live calls. |
 
 Live extraction remains unverified because neither a model key nor Adzuna credentials are configured. Use the [analysis CLI](../README.md#run-the-search-and-analysis-cli) with data permitted for model processing.
+
+## Phase 7 — Structured market brief and confidence
+
+**Status** `ready_for_commit`. Phase 7 acceptance was verified offline.
+
+The `--brief` CLI path produces a Pydantic brief with a two-sentence summary, evidence-backed insights, confidence and support counts, recommendations, one employer-side outlook, and run notes with source links. Python fixes the claims and numbers. The model selects from available findings, and invalid selections fall back to the deterministic draft. Unlinked ads stay in collection totals and are excluded from report metrics. A successful empty search yields a provisional outlook and null salary band. A blocked search ends before synthesis.
+
+`--output-dir` writes matching JSON and Markdown to a new run directory. Windows export tests exercise existing-directory protection and cleanup after a failed write. See the [brief policies](ARCHITECTURE.md#brief-synthesis-and-export).
+
+| Check (using the virtual environment) | Result |
+| --- | --- |
+| `python -m pytest -q` | 139 passed, 0 failed, 0 skipped. Includes 21 Phase 7 cases covering clear and ambiguous CLI paths, empty versus blocked searches, confidence, outlook, fallback, evidence validation, and paired export. |
+| `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. |
+| `python main.py --help` and local brief schema binding | CLI options rendered. Both provider SDKs constructed the selection binding with synthetic keys. |
+
+No live run was made because model and Adzuna credentials are absent. The assessment fixtures and tests use synthetic provider responses.

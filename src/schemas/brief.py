@@ -4,7 +4,7 @@ from enum import StrEnum
 from math import isclose
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, HttpUrl, model_validator
+from pydantic import AwareDatetime, Field, HttpUrl, model_validator
 
 from src.schemas.common import (
     Amount,
@@ -17,6 +17,7 @@ from src.schemas.common import (
     unique_ids,
 )
 from src.schemas.hiring import HiringRequest, SearchPlan
+from src.schemas.search import QueryRecord
 
 
 class Dimension(StrEnum):
@@ -229,11 +230,23 @@ class Recommendations(Contract):
     salary_band: SalaryBand | None
     top_skills: list[Text]
     rationale: Text
+    title_evidence_ids: list[Text] = Field(default_factory=list)
+    salary_evidence_ids: list[Text] = Field(default_factory=list)
 
 
 class HiringOutlook(Contract):
     label: OutlookLabel
     reason: Text
+    provisional: bool = False
+
+
+class BriefSelection(Contract):
+    """Model selection of available, prevalidated findings."""
+
+    demand: Literal["sample", "recency", "employer"]
+    compensation: Literal["disclosure", "quartiles"]
+    skills: Literal["coverage", "leading_skill"]
+    summary_focus: Literal["compensation", "skills"]
 
 
 class ClarificationExchange(Contract):
@@ -246,6 +259,7 @@ class SearchAttempt(Contract):
     plan: SearchPlan
     postings_retrieved: Count
     notes: list[Text] = Field(default_factory=list)
+    queries: list[QueryRecord] = Field(default_factory=list)
 
 
 class RunNotes(Contract):
@@ -257,6 +271,13 @@ class RunNotes(Contract):
     postings_analysed: Count
     assumptions: list[Text]
     warnings: list[Text]
+    coverage: AnalysisCoverage | None = None
+    synthesis: (
+        Literal["model_selected", "deterministic", "deterministic_fallback"] | None
+    ) = None
+    model_provider: Text | None = None
+    model_name: Text | None = None
+    analysis_as_of: AwareDatetime | None = None
 
     @model_validator(mode="after")
     def ordered_counts(self) -> Self:
@@ -303,6 +324,14 @@ class MarketBrief(Contract):
             raise ValueError(
                 "skill analysis count exceeds the overall analysed population"
             )
+        if (coverage := self.run_notes.coverage) and (
+            coverage.reviewed_relevant.count != analysed
+            or not set(coverage.reviewed_relevant.evidence_ids) <= relevant
+            or coverage.skills_analysed != self.metrics.skills.analysed
+        ):
+            raise ValueError(
+                "brief coverage must agree with the analysed population and metrics"
+            )
         for insight in self.insights:
             if (
                 insight.supporting_postings > analysed
@@ -311,7 +340,31 @@ class MarketBrief(Contract):
                 raise ValueError(
                     "insight support must use relevant sources within the analysed population"
                 )
+            pool = {
+                Dimension.DEMAND: relevant,
+                Dimension.COMPENSATION: set(
+                    self.metrics.compensation.disclosed.evidence_ids
+                ),
+                Dimension.SKILLS: set(self.metrics.skills.analysed.evidence_ids),
+            }[insight.dimension]
+            if not set(insight.evidence_ids) <= pool:
+                raise ValueError("insight support must use evidence for its dimension")
 
+        title_ids = unique_ids(self.recommendations.title_evidence_ids)
+        if not title_ids <= relevant or (
+            title_ids and not self.recommendations.suggested_title
+        ):
+            raise ValueError("title recommendation requires relevant evidence")
+        salary_ids = unique_ids(self.recommendations.salary_evidence_ids)
+        if salary_ids and (
+            not self.recommendations.salary_band
+            or salary_ids != set(self.metrics.compensation.usable.evidence_ids)
+        ):
+            raise ValueError("salary recommendation must cite its usable pay cohort")
+
+        skill_names = {item.name for item in self.metrics.skills.top_skills}
+        if not set(self.recommendations.top_skills) <= skill_names:
+            raise ValueError("recommended skills must occur in the skill metrics")
         band = self.recommendations.salary_band
         distribution = self.metrics.compensation.distribution
         if band and (
@@ -322,4 +375,10 @@ class MarketBrief(Contract):
             raise ValueError(
                 "a recommended salary band requires pay metrics in the same currency and period"
             )
+        if (
+            band
+            and salary_ids
+            and (band.minimum != distribution.q1 or band.maximum != distribution.q3)
+        ):
+            raise ValueError("a cited salary band must match the observed quartiles")
         return self

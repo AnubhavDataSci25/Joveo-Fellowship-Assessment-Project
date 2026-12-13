@@ -78,6 +78,7 @@ class TalentScoutState(TypedDict, total=False):
     batch_results: Annotated[list[BatchResultRecord], merge_batch_results]
     metrics: JsonRecord | None
     analysis_coverage: JsonRecord | None
+    analysis_as_of: str | None
     warnings: list[str]
     assumptions: list[str]
     errors: list[JsonRecord]
@@ -119,6 +120,7 @@ def initialize_state(
         batch_results=[],
         metrics=None,
         analysis_coverage=None,
+        analysis_as_of=None,
         warnings=[],
         assumptions=[],
         errors=[],

@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 
 import httpx
 from langchain_core.runnables import RunnableConfig
@@ -11,12 +12,16 @@ from langgraph.graph.state import CompiledStateGraph
 from src.agent.graph import MissingClarificationError, build_graph, resume_clarification
 from src.agent.state import initialize_state
 from src.config import ConfigurationError, load_settings
+from src.schemas.brief import MarketBrief
 from src.schemas.common import RunStatus
 from src.services.adzuna import AdzunaClient
 from src.services.llm import create_chat_model
+from src.utils.export import export_brief
 
 
-def run_cli(graph: CompiledStateGraph, raw_request: str) -> int:
+def run_cli(
+    graph: CompiledStateGraph, raw_request: str, *, output_dir: Path | None = None
+) -> int:
     state = initialize_state(raw_request)
     config: RunnableConfig = {"configurable": {"thread_id": state["run_id"]}}
     result = graph.invoke(state, config=config, version="v2")
@@ -47,6 +52,18 @@ def run_cli(graph: CompiledStateGraph, raw_request: str) -> int:
     if state["status"] == RunStatus.PLAN_READY:
         print("Search plan ready")
         print(json.dumps(state["search_plan"], ensure_ascii=False, indent=2))
+        return 0
+
+    if payload := state.get("brief"):
+        print(state["markdown"], end="")
+        if output_dir is not None:
+            try:
+                files = export_brief(MarketBrief.model_validate(payload), output_dir)
+            except (OSError, ValueError) as exc:
+                print(f"Brief export failed. {exc}", file=sys.stderr)
+                return 1
+            for file in files:
+                print(f"Saved {file}", file=sys.stderr)
         return 0
 
     if (coverage := state.get("analysis_coverage")) is not None:
@@ -106,7 +123,19 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Send permitted excerpts to the model and calculate metrics.",
     )
+    stages.add_argument(
+        "--brief",
+        action="store_true",
+        help="Analyse permitted excerpts and generate the full market brief.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Save brief.json and brief.md under this directory.",
+    )
     args = parser.parse_args(argv)
+    if args.output_dir is not None and not args.brief:
+        parser.error("--output-dir requires --brief")
 
     try:
         settings = load_settings()
@@ -122,8 +151,16 @@ def main(argv: list[str] | None = None) -> int:
     with httpx.Client() as http:
         jobs = AdzunaClient(settings, http)
         return run_cli(
-            build_graph(settings, model, jobs_client=jobs, analyse=args.analyse),
+            build_graph(
+                settings,
+                model,
+                jobs_client=jobs,
+                analyse=args.analyse,
+                brief=args.brief,
+                provider=args.provider,
+            ),
             args.request,
+            output_dir=args.output_dir,
         )
 
 
