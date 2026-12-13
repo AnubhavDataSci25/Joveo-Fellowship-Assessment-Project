@@ -1,6 +1,7 @@
 """Load and validate local settings without including values in error messages."""
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, Self
 
@@ -89,7 +90,9 @@ class Settings(BaseModel):
             raise ConfigurationError(f"Missing credentials ({', '.join(missing)}).")
 
 
-def load_settings(env_file: Path = Path(".env")) -> Settings:
+def load_settings(
+    env_file: Path = Path(".env"), *, defaults: Mapping[str, object] | None = None
+) -> Settings:
     """Read a local file, with process environment variables taking precedence."""
     try:
         values = dotenv_values(env_file, interpolate=False, encoding="utf-8-sig")
@@ -99,7 +102,7 @@ def load_settings(env_file: Path = Path(".env")) -> Settings:
     settings = {}
     for name in Settings.model_fields:
         key = name.upper()
-        value = os.environ.get(key, values.get(key))
+        value = os.environ.get(key, values.get(key, (defaults or {}).get(key)))
         if value is not None:
             settings[name] = value
 

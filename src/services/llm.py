@@ -28,7 +28,7 @@ from langchain_groq import ChatGroq
 from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
-from src.config import Settings
+from src.config import ConfigurationError, Settings
 from src.schemas.common import ErrorKind
 from src.services.budget import RunBudget
 
@@ -70,6 +70,33 @@ def create_chat_model(settings: Settings, provider: ModelProvider) -> BaseChatMo
         timeout=min(settings.http_timeout_seconds, settings.max_run_seconds),
         max_retries=0,
     )
+
+
+def configured_chat_models(
+    settings: Settings,
+    provider: ModelProvider,
+    *,
+    create: Callable[[Settings, ModelProvider], BaseChatModel] = create_chat_model,
+) -> tuple[ModelProvider, BaseChatModel, tuple[ModelProvider, BaseChatModel] | None]:
+    """Resolve the requested model and its configured alternate."""
+    alternate: ModelProvider = "groq" if provider == "google" else "google"
+    try:
+        model = create(settings, provider)
+    except ConfigurationError as primary_error:
+        try:
+            settings.require_credentials(alternate)
+        except ConfigurationError:
+            raise primary_error from None
+        return alternate, create(settings, alternate), None
+    alternate_key = (
+        settings.groq_api_key if alternate == "groq" else settings.google_api_key
+    )
+    fallback = (
+        (alternate, create(settings, alternate))
+        if alternate_key.get_secret_value()
+        else None
+    )
+    return provider, model, fallback
 
 
 def provider_failure(exc: Exception, *, depth: int = 0) -> StructuredCallError:

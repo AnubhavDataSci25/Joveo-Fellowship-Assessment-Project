@@ -13,7 +13,10 @@ flowchart TD
     clarify -->|"interrupt() · Command(resume=…)"| intake
     exhausted --> finish
     plan -->|Plan only or blocked| finish
-    plan -->|Validated plan| search["start_search"]
+    plan -->|Review off| search["start_search"]
+    plan -->|Review requested| approval["approve_plan"]
+    approval -->|Approved aliases| search
+    approval -->|Invalid approval| finish
     search -->|Unsupported country| finish
     search -->|Supported country| select["select_jobs_tool"]
     select -->|Model selected an eligible page| execute["execute_jobs_tool"]
@@ -63,6 +66,12 @@ The [state field reference](PROGRESS.md#state-fields) lists the full shared stat
 | `run_budget` | Checkpoints attempts, accumulated provider time, provider availability, quota exhaustion, and the last successful model per thread. |
 
 The compiled graph holds the injected model and an `InMemorySaver` outside the serialized state. Each thread has its own checkpoint history, and restarting the process clears that history. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+
+### Streamlit session lifecycle
+
+Each browser session owns its compiled graph, thread ID and latest graph outcome. A request or answer is sent only after its form is submitted. The resume handler checks the interrupt ID and type. Optional plan review keeps the requested title and allows the user to remove approved aliases before the first Adzuna request. The graph enforces these limits again on resume.
+
+Charts and download bytes come from the validated brief. Employer and skills charts show posting counts. The compensation chart shows Q1–Q3 and the median when the chosen cohort has usable pay. Previewing the output and downloading either format leave the graph idle. Each new run creates its own thread and closes the previous run's HTTP client. [Streamlit session state](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state) · [Streamlit download button](https://docs.streamlit.io/develop/api-reference/widgets/st.download_button)
 
 ### Provider failures and run limits
 

@@ -113,6 +113,42 @@ def clarification_exhausted(state: TalentScoutState) -> TalentScoutState:
     }
 
 
+def approve_plan(state: TalentScoutState) -> TalentScoutState:
+    """Pause before provider retrieval and validate a subset of planned titles."""
+    plan = SearchPlan.model_validate(state["search_plan"])
+    role = HiringRequest.model_validate(state["request"]).role
+    reply = interrupt(
+        {
+            "type": "plan_approval",
+            "plan": plan.model_dump(mode="json"),
+            "required_title": role,
+        }
+    )
+    selected = (
+        reply["title_variants"]
+        if isinstance(reply, dict) and set(reply) == {"title_variants"}
+        else None
+    )
+    if (
+        not isinstance(selected, list)
+        or any(
+            not isinstance(item, str) or item not in plan.title_variants
+            for item in selected
+        )
+        or len(selected) != len(set(selected))
+        or role.casefold() not in {item.casefold() for item in selected}
+    ):
+        return {
+            "status": RunStatus.BLOCKED.value,
+            "warnings": [
+                *state.get("warnings", []),
+                "Search plan approval was invalid. Start a new run to review it.",
+            ],
+        }
+    approved = plan.model_copy(update={"title_variants": selected})
+    return {"plan_approved": True, "search_plan": approved.model_dump(mode="json")}
+
+
 def plan_search(
     state: TalentScoutState,
     *,

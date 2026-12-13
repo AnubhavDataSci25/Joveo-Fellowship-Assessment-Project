@@ -8,12 +8,15 @@ from pathlib import Path
 from src.schemas.brief import MarketBrief
 
 
-def _text(value: str) -> str:
+def markdown_text(value: str) -> str:
     plain = "".join(char for char in " ".join(value.split()) if char.isprintable())
     safe = escape(plain, quote=False)
     return re.sub(r"([\\*_\[\]#|!])", lambda match: "\\" + match[0], safe).replace(
         chr(96), "&#96;"
     )
+
+
+_text = markdown_text
 
 
 def _ids(values: list[str]) -> str:
@@ -216,7 +219,7 @@ def export_brief(brief: MarketBrief, directory: Path) -> tuple[Path, Path]:
     output = directory / brief.run_id
     json_path, markdown_path = output / "brief.json", output / "brief.md"
     files = (
-        (json_path, brief.model_dump_json(indent=2) + "\n"),
+        (json_path, serialize_brief(brief)),
         (markdown_path, render_markdown(brief)),
     )
     output.mkdir()
@@ -234,3 +237,7 @@ def export_brief(brief: MarketBrief, directory: Path) -> tuple[Path, Path]:
             output.rmdir()
         raise
     return json_path, markdown_path
+
+
+def serialize_brief(brief: MarketBrief) -> str:
+    return brief.model_dump_json(indent=2) + "\n"

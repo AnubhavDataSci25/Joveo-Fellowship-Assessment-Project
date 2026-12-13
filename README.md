@@ -77,6 +77,23 @@ python -m pytest -q tests/test_live.py
 Remove-Item Env:TALENT_SCOUT_LIVE_TESTS
 ```
 
+## Streamlit demo
+
+Install the pinned dependencies, configure the model and Adzuna credentials, then start the app on loopback.
+
+```powershell
+python -m streamlit run app.py --server.address 127.0.0.1
+```
+
+- Submit a clear role and location to see the brief, employer and skill charts, and compensation evidence.
+- Try `Engineer, Texas` to see clarification. Answer in the same tab and continue.
+- Enable **Review the search plan before collection** to pause before Adzuna search. Keep the requested title and select which of the proposed aliases to include. `ENABLE_PLAN_APPROVAL=true` also enables this review for all UI runs.
+- Download the validated JSON and its matching Markdown from the completed or partial brief. **New run** starts a fresh thread.
+
+The server also accepts flat Streamlit secret keys such as `GOOGLE_API_KEY`, `GROQ_API_KEY`, `ADZUNA_APP_ID`, and `ADZUNA_APP_KEY` in the ignored `.streamlit/secrets.toml`. Browser sessions hold independent in-memory checkpoints. Closing or reloading the browser session can discard its checkpoint.
+
+The demo runs locally. Cloud deployment and live provider checks are pending. Use the configured accounts only for permitted model processing of excerpts. [Streamlit session state](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state) · [Adzuna API terms](https://developer.adzuna.com/docs/terms_of_service)
+
 ## Live provider checks
 
 Copy `.env.example` to `.env` if one does not exist. Edit `.env` locally and set `GOOGLE_API_KEY`, `GROQ_API_KEY`, `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` for the providers you want to check. Use credentials from a free-tier project or organization. Process environment variables take precedence over the file.

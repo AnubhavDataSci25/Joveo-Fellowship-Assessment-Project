@@ -16,6 +16,7 @@ from src.agent.analysis import (
     route_batch_progress,
 )
 from src.agent.nodes import (
+    approve_plan,
     clarification_exhausted,
     clarify,
     intake,
@@ -58,6 +59,7 @@ def build_graph(
     brief: bool = False,
     provider: ModelProvider | None = None,
     fallback_model: tuple[ModelProvider, BaseChatModel] | None = None,
+    review_plan: bool = False,
 ) -> CompiledStateGraph:
     """Compile a graph whose dependencies are held outside checkpointed state."""
     analyse = analyse or brief
@@ -129,8 +131,15 @@ def build_graph(
         graph.add_conditional_edges(
             "plan_search",
             lambda state: state["status"] == RunStatus.PLAN_READY,
-            {True: "start_search", False: END},
+            {True: "approve_plan" if review_plan else "start_search", False: END},
         )
+        if review_plan:
+            graph.add_node("approve_plan", approve_plan)
+            graph.add_conditional_edges(
+                "approve_plan",
+                lambda state: state["plan_approved"],
+                {True: "start_search", False: END},
+            )
         graph.add_conditional_edges(
             "start_search",
             lambda state: state["status"] == RunStatus.RUNNING,
@@ -197,12 +206,30 @@ def resume_clarification(
     answer: str,
 ) -> GraphOutput[TalentScoutState]:
     """Resume only the exact interrupt pending on this thread."""
+    return resume_pending(
+        graph,
+        config,
+        interrupt_id=interrupt_id,
+        kind="clarification",
+        response=answer,
+    )
+
+
+def resume_pending(
+    graph: CompiledStateGraph,
+    config: RunnableConfig,
+    *,
+    interrupt_id: str,
+    kind: str,
+    response: str | dict,
+) -> GraphOutput[TalentScoutState]:
     if all(
-        pending.id != interrupt_id for pending in graph.get_state(config).interrupts
+        pending.id != interrupt_id or pending.value.get("type") != kind
+        for pending in graph.get_state(config).interrupts
     ):
         raise MissingClarificationError(
-            "No matching clarification is pending in this thread. Start a new request."
+            "No matching clarification or plan review is pending in this thread. Start a new request."
         )
     return graph.invoke(
-        Command(resume={interrupt_id: answer}), config=config, version="v2"
+        Command(resume={interrupt_id: response}), config=config, version="v2"
     )

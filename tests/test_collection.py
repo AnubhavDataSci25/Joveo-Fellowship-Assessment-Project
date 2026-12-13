@@ -45,6 +45,7 @@ def collection_graph(
     select_brief=None,
     clarify=False,
     limits=None,
+    review_plan=False,
 ):
     values = {
         "adzuna_app_id": "synthetic-id",
@@ -126,6 +127,7 @@ def collection_graph(
         analyse=extract is not None,
         brief=select_brief is not None,
         provider="groq",
+        review_plan=review_plan,
     ), tool_inputs
 
 

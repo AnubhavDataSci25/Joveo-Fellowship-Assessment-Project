@@ -16,17 +16,9 @@ from src.schemas.brief import MarketBrief
 from src.schemas.common import RunStatus
 from src.services.adzuna import AdzunaClient
 from src.services.budget import event_logging
-from src.services.llm import create_chat_model
+from src.services.llm import configured_chat_models, create_chat_model
 from src.utils.export import export_brief
-
-ERROR_ACTIONS = {
-    "authentication": "Check the selected provider's credentials, account access and model ID.",
-    "rate_limit": "The provider quota was reached. Retry after its limit resets.",
-    "run_budget": "The run reached its configured provider-call or active-time limit.",
-    "transient": "The provider was temporarily unavailable. Retry the run later.",
-    "invalid_output": "The provider returned invalid data. Try again with a clearer request.",
-    "provider": "Check the provider's service status and configured model.",
-}
+from src.utils.messages import ERROR_ACTIONS
 
 
 def run_cli(
@@ -155,26 +147,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         settings = load_settings()
-        provider = args.provider
-        alternate = "groq" if provider == "google" else "google"
-        fallback = None
-        try:
-            model = create_chat_model(settings, provider)
-        except ConfigurationError as primary_error:
-            try:
-                settings.require_credentials(alternate)
-            except ConfigurationError:
-                raise primary_error from None
-            model = create_chat_model(settings, alternate)
-            provider = alternate
-        else:
-            secondary_key = (
-                settings.groq_api_key
-                if alternate == "groq"
-                else settings.google_api_key
-            )
-            if secondary_key.get_secret_value():
-                fallback = (alternate, create_chat_model(settings, alternate))
+        provider, model, fallback = configured_chat_models(
+            settings, args.provider, create=create_chat_model
+        )
         if not args.plan_only:
             settings.require_credentials("adzuna")
     except ConfigurationError as exc:

@@ -249,7 +249,14 @@ def _attempts(state: TalentScoutState) -> list[SearchAttempt]:
             SearchAttempt(
                 attempt=scope.attempt,
                 plan=scope.plan,
-                notes=[scope.reason],
+                notes=[
+                    scope.reason,
+                    *(
+                        ["The user approved the search plan."]
+                        if state.get("plan_approved") and scope.attempt == 0
+                        else []
+                    ),
+                ],
                 queries=pages,
                 postings_retrieved=sum(page.fetched for page in pages),
             )

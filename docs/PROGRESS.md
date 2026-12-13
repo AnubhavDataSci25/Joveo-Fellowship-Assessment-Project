@@ -161,3 +161,17 @@ Intake, planning, tool selection, extraction, and synthesis share bounded retry 
 | `python -m pytest -q -rs` | 150 passed, 0 failed, 1 skipped. Added synthetic tests cover both-provider failure, fallback, rate limits, budget isolation and exhaustion, prompt injection, and sanitized events. The live test skipped because it is opt-in. |
 | `TALENT_SCOUT_LIVE_TESTS=1` with `python -m pytest -q -rs tests/test_live.py` | One skip because Adzuna and model credentials are absent. Zero live calls. |
 | `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. |
+
+## Phase 9 — Streamlit interface
+
+**Status** `ready_for_commit`. The local UI was verified with synthetic providers.
+
+The Streamlit app runs the existing graph through intake, clarification, collection, analysis and brief synthesis. Optional review pauses before collection and lets the user remove proposed aliases while preserving the requested title and search scope. Each session maintains its own checkpoint. The dashboard shows actual collection and review counts, confidence and sources, employer and skill charts, and the available salary quartiles. Downloads use the validated brief and its deterministic Markdown.
+
+| Check | Result |
+| --- | --- |
+| `python -m pytest -q -rs` | 155 passed, 0 failed, 1 opt-in live test skipped. Includes five Phase 9 tests. Streamlit AppTest required loopback access on Windows. |
+| Two headless Chrome contexts against a local Streamlit server | Passed. One session paused while the other completed. Clarification and plan approval resumed in the original session, both formats downloaded and matched, and restarting one run preserved the other session. |
+| `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. Verified with Streamlit 1.68.0 and Plotly 7.2.0. |
+
+Deployment status is local demo only. Model and Adzuna credentials are absent, so no live provider run was attempted. See the [Streamlit demo instructions](../README.md#streamlit-demo).
