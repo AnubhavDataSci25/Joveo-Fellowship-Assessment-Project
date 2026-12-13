@@ -12,6 +12,7 @@ from src.schemas.common import (
     Count,
     Currency,
     PositiveCount,
+    RunStatus,
     SalaryPeriod,
     Text,
     unique_ids,
@@ -252,6 +253,18 @@ class BriefSelection(Contract):
 class ClarificationExchange(Contract):
     questions: Annotated[list[Text], Field(min_length=1, max_length=3)]
     answer: str
+
+
+class RunInteraction(Contract):
+    """Optional transcript metadata for a genuine exported run."""
+
+    run_id: Text
+    original_request: str
+    status: Literal[RunStatus.COMPLETE, RunStatus.PARTIAL]
+    started_at: AwareDatetime
+    finished_at: AwareDatetime
+    elapsed_seconds: Amount
+    questions_and_answers: list[ClarificationExchange]
 
 
 class SearchAttempt(Contract):

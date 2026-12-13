@@ -3,7 +3,9 @@
 import argparse
 import json
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+from time import perf_counter
 
 import httpx
 from langchain_core.runnables import RunnableConfig
@@ -12,7 +14,7 @@ from langgraph.graph.state import CompiledStateGraph
 from src.agent.graph import MissingClarificationError, build_graph, resume_clarification
 from src.agent.state import initialize_state
 from src.config import ConfigurationError, load_settings
-from src.schemas.brief import MarketBrief
+from src.schemas.brief import MarketBrief, RunInteraction
 from src.schemas.common import RunStatus
 from src.services.adzuna import AdzunaClient
 from src.services.budget import event_logging
@@ -22,8 +24,15 @@ from src.utils.messages import ERROR_ACTIONS
 
 
 def run_cli(
-    graph: CompiledStateGraph, raw_request: str, *, output_dir: Path | None = None
+    graph: CompiledStateGraph,
+    raw_request: str,
+    *,
+    output_dir: Path | None = None,
+    record_interaction: bool = False,
 ) -> int:
+    if record_interaction and output_dir is None:
+        raise ValueError("Recording the interaction requires an output directory.")
+    started_at, started = datetime.now(UTC), perf_counter()
     state = initialize_state(raw_request)
     config: RunnableConfig = {"configurable": {"thread_id": state["run_id"]}}
     result = graph.invoke(state, config=config, version="v2")
@@ -60,7 +69,21 @@ def run_cli(
         print(state["markdown"], end="")
         if output_dir is not None:
             try:
-                files = export_brief(MarketBrief.model_validate(payload), output_dir)
+                brief = MarketBrief.model_validate(payload)
+                interaction = (
+                    RunInteraction(
+                        run_id=brief.run_id,
+                        original_request=raw_request,
+                        status=state["status"],
+                        started_at=started_at,
+                        finished_at=datetime.now(UTC),
+                        elapsed_seconds=perf_counter() - started,
+                        questions_and_answers=brief.run_notes.questions_and_answers,
+                    )
+                    if record_interaction
+                    else None
+                )
+                files = export_brief(brief, output_dir, interaction=interaction)
             except (OSError, ValueError) as exc:
                 print(f"Brief export failed. {exc}", file=sys.stderr)
                 return 1
@@ -141,9 +164,16 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="Save brief.json and brief.md under this directory.",
     )
+    parser.add_argument(
+        "--record-interaction",
+        action="store_true",
+        help="Include the original request, clarification transcript and run timing in the brief bundle.",
+    )
     args = parser.parse_args(argv)
     if args.output_dir is not None and not args.brief:
         parser.error("--output-dir requires --brief")
+    if args.record_interaction and args.output_dir is None:
+        parser.error("--record-interaction requires --brief and --output-dir")
 
     try:
         settings = load_settings()
@@ -178,6 +208,7 @@ def main(argv: list[str] | None = None) -> int:
                 ),
                 args.request,
                 output_dir=args.output_dir,
+                record_interaction=args.record_interaction,
             )
 
 

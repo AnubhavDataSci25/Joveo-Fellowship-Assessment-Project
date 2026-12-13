@@ -13,7 +13,7 @@ import main
 from src.agent.graph import build_graph
 from src.agent.state import initialize_state
 from src.config import Settings
-from src.schemas.brief import BriefSelection, MarketBrief
+from src.schemas.brief import BriefSelection, MarketBrief, RunInteraction
 from src.schemas.common import RunStatus
 from src.schemas.hiring import IntakeResult, SearchPlan
 from src.schemas.postings import BatchAnalysis
@@ -46,6 +46,8 @@ def collection_graph(
     clarify=False,
     limits=None,
     review_plan=False,
+    role="Data Analyst",
+    location="Austin",
 ):
     values = {
         "adzuna_app_id": "synthetic-id",
@@ -56,17 +58,17 @@ def collection_graph(
         "max_http_attempts": 2,
     }
     settings = Settings(**(values | (limits or {})))
-    scope = {"location": "Austin", "country_code": country, **(constraints or {})}
+    scope = {"location": location, "country_code": country, **(constraints or {})}
     model = Mock()
     replies = {
         IntakeResult: {
-            "request": {"role": "Data Analyst", **scope},
+            "request": {"role": role, **scope},
             "missing_fields": [],
             "clarification_questions": [],
         },
         SearchPlan: {
             **scope,
-            "title_variants": ["Data Analyst", *aliases],
+            "title_variants": [role, *aliases],
             "target_postings": target,
             "lookback_days": None if scope.get("date_range") else 30,
             "rationale": "Synthetic approved plan.",
@@ -448,13 +450,25 @@ def test_cli_exports_matching_json_and_markdown_after_clear_or_ambiguous_intake(
             clarify=ambiguous,
         )
         request = "Engineer, Texas" if ambiguous else "Data Analyst, Austin"
-        assert main.run_cli(graph, request, output_dir=tmp_path) == 0
+        assert (
+            main.run_cli(graph, request, output_dir=tmp_path, record_interaction=True)
+            == 0
+        )
 
     bundle = next(tmp_path.iterdir())
     brief = MarketBrief.model_validate_json(
         (bundle / "brief.json").read_text(encoding="utf-8")
     )
     markdown = (bundle / "brief.md").read_text(encoding="utf-8")
+    interaction = RunInteraction.model_validate_json(
+        (bundle / "interaction.json").read_text(encoding="utf-8")
+    )
+    assert (
+        interaction.run_id == brief.run_id and interaction.original_request == request
+    )
+    assert interaction.finished_at >= interaction.started_at
+    assert interaction.elapsed_seconds >= 0
+    assert interaction.questions_and_answers == brief.run_notes.questions_and_answers
     assert markdown == render_markdown(brief)
     assert "USD 50,000.00 to 80,000.00" in markdown
     assert brief.recommendations.salary_band.minimum == 50_000
@@ -494,6 +508,75 @@ def test_cli_distinguishes_successful_empty_search_from_failed_search(
         assert brief.recommendations.salary_band is None
         assert brief.hiring_outlook.provisional
         assert brief.hiring_outlook.label == "Competitive"
+
+
+def test_unfamiliar_scope_rehearsal_preserves_uk_request_and_handles_missing_pay(
+    tmp_path,
+):
+    synthetic_ad = {
+        **row(1, "Senior Data Engineer"),
+        "description": "Experience with Python and Postgres is required.",
+        "company": {"display_name": "Synthetic employer"},
+    }
+    handler = Mock(
+        return_value=httpx.Response(200, json={"results": [synthetic_ad], "count": 1})
+    )
+
+    def extract(prompt):
+        ads = json.loads(
+            prompt.to_messages()[-1].content.split("Postings JSON: ", 1)[1]
+        )
+        key = ads[0]["evidence_id"]
+        return {
+            "batch_id": "batch-0001",
+            "analysed_ids": [key],
+            "status": "complete",
+            "observations": [
+                {
+                    "evidence_id": key,
+                    "relevant": True,
+                    "reason": "Synthetic role match",
+                    "required_skills": ["Python", "Postgres"],
+                },
+            ],
+        }
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        graph, _ = collection_graph(
+            http,
+            target=1,
+            minimum=1,
+            country="gb",
+            location="Manchester",
+            role="Data Engineer",
+            constraints={"seniority": "Senior", "currency": "GBP"},
+            extract=extract,
+            select_brief=lambda _: {
+                "demand": "sample",
+                "compensation": "disclosure",
+                "skills": "leading_skill",
+                "summary_focus": "skills",
+            },
+        )
+        assert (
+            main.run_cli(
+                graph,
+                "Senior Data Engineer in Manchester, United Kingdom, with pay in GBP",
+                output_dir=tmp_path,
+                record_interaction=True,
+            )
+            == 0
+        )
+
+    request = handler.call_args.args[0]
+    assert request.url.path.endswith("/gb/search/1")
+    assert request.url.params["where"] == "Manchester"
+    brief = MarketBrief.model_validate_json(
+        next(tmp_path.glob("*/brief.json")).read_text(encoding="utf-8")
+    )
+    assert brief.request.currency == "GBP" and brief.recommendations.salary_band is None
+    assert brief.metrics.compensation.distribution is None
+    assert brief.recommendations.top_skills == ["PostgreSQL", "Python"]
 
 
 def test_http_budget_preserves_collected_evidence_after_one_page():

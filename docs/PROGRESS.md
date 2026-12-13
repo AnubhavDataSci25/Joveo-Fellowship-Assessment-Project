@@ -175,3 +175,21 @@ The Streamlit app runs the existing graph through intake, clarification, collect
 | `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. Verified with Streamlit 1.68.0 and Plotly 7.2.0. |
 
 Deployment status is local demo only. Model and Adzuna credentials are absent, so no live provider run was attempted. See the [Streamlit demo instructions](../README.md#streamlit-demo).
+
+## Phase 10 — Genuine sample runs, documentation and submission package
+
+**Status** `blocked`. The submission materials and capture workflow are ready for review. Credentials are configured and passed live smoke checks. Both genuine runs are pending confirmation of permitted model processing, retention and public sharing. The ambiguous run also needs the user's answers to the questions it actually asks. The sample folders contain no synthetic bundles.
+
+The CLI can opt into exporting a JSON interaction record with the matching validated brief and Markdown. It preserves the original request, questions and replies, and wall-clock timing. The brief retains query history and source references. The [sample guide](../samples/README.md), [one-page write-up](WRITEUP.md), [walkthrough and interview rehearsal](DEMO.md) and [submission checklist](SUBMISSION.md) cover the handoff. The demo recording, upload and final public revision verification remain pending.
+
+| Check | Result |
+| --- | --- |
+| `python -m pytest -q -rs` | 156 passed and 1 opt-in live test skipped. Includes the clear and ambiguous synthetic export checks and an unfamiliar Manchester request rehearsal. |
+| `python -m src.smoke all --adzuna-country in` | Gemini and Groq both passed tool calling and structured output. A single Adzuna request returned one posting from the India catalogue. The check retained no listing data and sent no excerpts to either model. |
+| `python main.py "Data Analyst, Bangalore" --plan-only` | Live Gemini planning returned a validated Bangalore plan for the India catalogue without a clarification prompt or an Adzuna request. |
+| Streamlit browser verification with isolated synthetic fixtures | Verified clarification, plan approval, session isolation, charts and matching JSON and Markdown downloads. Captured the [overview](screenshots/streamlit-brief.png), [demand and skills](screenshots/streamlit-demand-and-skills.png), and [clarification](screenshots/streamlit-clarification.png) screens. The browser check used zero provider requests. |
+| `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | Passed in the working checkout. |
+| Anonymous GitHub clone and clean Windows setup | Cloned the published Phase 9 commit `e15cb9d928b14d9bef7b84cb2b3b0d303e3963fe` with credential prompts and helpers disabled. Installed pinned dependencies in a fresh Python 3.11 environment. `pip check` and `main.py --help` passed. Phase 10 is local. |
+| Repository and history review | A pattern scan found zero matching credential indicators across 10 reachable commits and the intended working files. No PDF or private configuration paths appeared in history. |
+
+Adzuna's published terms describe permitted uses, attribution and removal obligations. Account-specific permission for this project's proposed third-party model processing and public sample sharing remains unverified. [Adzuna API terms](https://developer.adzuna.com/docs/terms_of_service)

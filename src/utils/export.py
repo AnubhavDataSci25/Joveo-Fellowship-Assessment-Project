@@ -5,7 +5,7 @@ from contextlib import suppress
 from html import escape
 from pathlib import Path
 
-from src.schemas.brief import MarketBrief
+from src.schemas.brief import MarketBrief, RunInteraction
 
 
 def markdown_text(value: str) -> str:
@@ -211,17 +211,29 @@ def render_markdown(brief: MarketBrief) -> str:
     return "\n".join(lines) + "\n"
 
 
-def export_brief(brief: MarketBrief, directory: Path) -> tuple[Path, Path]:
-    """Write both formats into a new run directory and clean up a failed pair."""
+def export_brief(
+    brief: MarketBrief, directory: Path, *, interaction: RunInteraction | None = None
+) -> tuple[Path, ...]:
+    """Write a validated brief and any interaction record in one run directory."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", brief.run_id):
         raise ValueError("Run ID is not a safe directory name.")
     directory.mkdir(parents=True, exist_ok=True)
     output = directory / brief.run_id
     json_path, markdown_path = output / "brief.json", output / "brief.md"
-    files = (
+    files = [
         (json_path, serialize_brief(brief)),
         (markdown_path, render_markdown(brief)),
-    )
+    ]
+    if interaction is not None:
+        if (
+            interaction.run_id != brief.run_id
+            or interaction.questions_and_answers
+            != brief.run_notes.questions_and_answers
+        ):
+            raise ValueError("Interaction record does not match the brief.")
+        files.append(
+            (output / "interaction.json", interaction.model_dump_json(indent=2) + "\n")
+        )
     output.mkdir()
     created = []
     try:
@@ -236,7 +248,7 @@ def export_brief(brief: MarketBrief, directory: Path) -> tuple[Path, Path]:
         with suppress(OSError):
             output.rmdir()
         raise
-    return json_path, markdown_path
+    return tuple(path for path, _ in files)
 
 
 def serialize_brief(brief: MarketBrief) -> str:

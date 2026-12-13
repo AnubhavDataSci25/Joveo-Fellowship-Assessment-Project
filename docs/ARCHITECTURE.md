@@ -104,6 +104,7 @@ The event stream contains attempt metadata and counts, with provider errors redu
 - The employer-side outlook uses 30-day activity, employer spread and recurring skills. Defaults require at least 10 recent postings and three employers, with 30 recent postings as the high-activity threshold. Adequate date, employer and review coverage is required for a directional label. Sparse evidence yields provisional Competitive. The policy has no candidate-supply or time-to-hire inputs.
 - The brief recalculates report metrics over linkable postings when an ad has no primary or alternate URL. Run notes preserve raw collection counts, clarification questions and answers, and query-level history. A successful empty search can produce a provisional brief. A blocked search stops before synthesis.
 - JSON serializes the validated brief, and the Markdown renderer uses the same object. With `--output-dir`, both UTF-8 files go in a new run directory. If a write fails, the exporter cleans up the files it created.
+- CLI runs with `--record-interaction` write a third file in the same directory. It records the original request, UTC timestamps, elapsed wall time and the clarification transcript from the validated brief. The exporter checks that the transcript and run ID match the brief before writing the bundle.
 
 ### Posting identity and compensation
 
