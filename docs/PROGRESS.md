@@ -178,7 +178,7 @@ Deployment status is local demo only. Model and Adzuna credentials are absent, s
 
 ## Phase 10 — Genuine sample runs, documentation and submission package
 
-**Status** `blocked`. The submission materials and capture workflow are ready for review. Credentials are configured and passed live smoke checks. Both genuine runs are pending confirmation of permitted model processing, retention and public sharing. The ambiguous run also needs the user's answers to the questions it actually asks. The sample folders contain no synthetic bundles.
+**Status** `ready_for_commit`. Both genuine bundles were captured after account permission for model processing and public sharing was confirmed. Each run used one Adzuna request. Bangalore retained 32 source-linked postings and Texas retained 39 after the user specified Software. Both runs reported complete.
 
 The CLI can opt into exporting a JSON interaction record with the matching validated brief and Markdown. It preserves the original request, questions and replies, and wall-clock timing. The brief retains query history and source references. The [sample guide](../samples/README.md), [one-page write-up](WRITEUP.md), [walkthrough and interview rehearsal](DEMO.md) and [submission checklist](SUBMISSION.md) cover the handoff. The demo recording, upload and final public revision verification remain pending.
 
@@ -192,4 +192,4 @@ The CLI can opt into exporting a JSON interaction record with the matching valid
 | Anonymous GitHub clone and clean Windows setup | Cloned the published Phase 9 commit `e15cb9d928b14d9bef7b84cb2b3b0d303e3963fe` with credential prompts and helpers disabled. Installed pinned dependencies in a fresh Python 3.11 environment. `pip check` and `main.py --help` passed. Phase 10 is local. |
 | Repository and history review | A pattern scan found zero matching credential indicators across 10 reachable commits and the intended working files. No PDF or private configuration paths appeared in history. |
 
-Adzuna's published terms describe permitted uses, attribution and removal obligations. Account-specific permission for this project's proposed third-party model processing and public sample sharing remains unverified. [Adzuna API terms](https://developer.adzuna.com/docs/terms_of_service)
+The [sample index](../samples/README.md) credits Adzuna. The public-ready bundles preserve the posting destinations and omit the tracking parameter that contained the local Adzuna app ID. Both bundles passed schema, Markdown parity, transcript and credential checks. [Adzuna API terms](https://developer.adzuna.com/docs/terms_of_service)

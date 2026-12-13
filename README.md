@@ -122,7 +122,7 @@ flowchart TD
 ├── tests/                  # Unit, graph, and UI regression tests
 ├── docs/                   # Architecture, write-up, walkthrough, and checks
 │   └── screenshots/        # Streamlit screenshots with synthetic data
-└── samples/                # Genuine sample status and capture guide
+└── samples/                # Two genuine briefs, transcripts, and capture guide
 ```
 
 ## Reliability and manual verification
@@ -136,7 +136,7 @@ python -m ruff format --check .
 python -m pip check
 ```
 
-Gemini and Groq passed live tool calling and structured output checks. A single Adzuna smoke check returned one posting from the India catalogue. Gemini also produced the Bangalore search plan with zero Adzuna calls. The two genuine end-to-end sample bundles are pending. [Verification record](docs/PROGRESS.md#phase-10--genuine-sample-runs-documentation-and-submission-package)
+Gemini and Groq passed live tool calling and structured output checks. Each end-to-end sample used one Adzuna request and includes its brief and interaction record. [Clear and ambiguous sample runs](samples/README.md) · [Verification record](docs/PROGRESS.md#phase-10--genuine-sample-runs-documentation-and-submission-package)
 
 To verify only your Adzuna key, this command makes one HTTP request with no retries and prints a count. Use `google` or `groq` in place of `adzuna` to check a model provider independently.
 
@@ -154,6 +154,6 @@ Check the applicable account terms for excerpt processing, retention, public dis
 
 ## Submission materials
 
-- [Genuine sample status and capture commands](samples/README.md)
+- [Genuine samples and capture commands](samples/README.md)
 - [2:45 walkthrough script and interview rehearsal](docs/DEMO.md)
 - [Submission checklist](docs/SUBMISSION.md)

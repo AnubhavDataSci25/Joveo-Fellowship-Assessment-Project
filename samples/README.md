@@ -1,17 +1,21 @@
 # Genuine sample runs
 
-Both genuine bundles are pending. Synthetic regression data stays in the tests.
+These are genuine runs from 13 December 2026. Each used one Adzuna search request. The interaction files preserve the actual questions and answers, start and end times, and elapsed wall time. Job-ad evidence provided by [Adzuna](https://www.adzuna.com/).
 
-| Scenario | Intended bundle | Status |
-| --- | --- | --- |
-| Clear request `Data Analyst, Bangalore` | `samples/clear_request/` | Awaiting a permitted live run and usable source evidence |
-| Ambiguous request `Engineer, Texas` | `samples/ambiguous_request/` | Awaiting a permitted live run and actual clarification answers |
+| Scenario | Markdown brief | JSON brief | Interaction |
+| --- | --- | --- | --- |
+| Clear request `Data Analyst, Bangalore` | [Read](clear_request/brief.md) | [JSON](clear_request/brief.json) | [Request and timing](clear_request/interaction.json) |
+| Ambiguous request `Engineer, Texas` | [Read](ambiguous_request/brief.md) | [JSON](ambiguous_request/brief.json) | [Question, answer and timing](ambiguous_request/interaction.json) |
+
+## Reproduce the runs
 
 Configure free-tier credentials locally and confirm that the intended model processing, retention, and sharing are permitted for the account. Capture to an ignored staging directory first.
 
 ```powershell
+$env:MAX_RUN_HTTP_CALLS = '1'
 python main.py "Data Analyst, Bangalore" --brief --record-interaction --output-dir artifacts/live-clear
 python main.py "Engineer, Texas" --brief --record-interaction --output-dir artifacts/live-ambiguous
+Remove-Item Env:MAX_RUN_HTTP_CALLS
 ```
 
 Add `--provider groq` to select Groq when using `GROQ_API_KEY`.

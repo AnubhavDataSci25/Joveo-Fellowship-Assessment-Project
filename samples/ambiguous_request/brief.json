@@ -1,0 +1,1329 @@
+{
+  "schema_version": "1.0",
+  "run_id": "a5c71e9996774c33b73edb8d2571cb86",
+  "request": {
+    "seniority": null,
+    "work_mode": null,
+    "currency": null,
+    "date_range": null,
+    "role": "Software Engineer",
+    "location": "Texas",
+    "country_code": "us"
+  },
+  "summary": "The search retained 39 source-linked relevant posting(s). Skill extraction covered 39 of 39 relevant posting(s).",
+  "insights": [
+    {
+      "dimension": "demand",
+      "finding": "39 of 39 dated relevant posting(s) were listed in the last 30 days.",
+      "confidence": "Medium",
+      "supporting_postings": 39,
+      "evidence_ids": [
+        "adzuna:us:6002542882",
+        "adzuna:us:6002443972",
+        "adzuna:us:6002443495",
+        "adzuna:us:6002443341",
+        "adzuna:us:6002443309",
+        "adzuna:us:6002442420",
+        "adzuna:us:6002441822",
+        "adzuna:us:6002424601",
+        "adzuna:us:6002336821",
+        "adzuna:us:6002289368",
+        "adzuna:us:6002288794",
+        "adzuna:us:6002286172",
+        "adzuna:us:6002285799",
+        "adzuna:us:6002285511",
+        "adzuna:us:6002259707",
+        "adzuna:us:6002253282",
+        "adzuna:us:6002205543",
+        "adzuna:us:6002176116",
+        "adzuna:us:6002129908",
+        "adzuna:us:6002105596",
+        "adzuna:us:6002078221",
+        "adzuna:us:6002047540",
+        "adzuna:us:6002047594",
+        "adzuna:us:6002043450",
+        "adzuna:us:6002043162",
+        "adzuna:us:6002043112",
+        "adzuna:us:6002041535",
+        "adzuna:us:6002041408",
+        "adzuna:us:6002041349",
+        "adzuna:us:6002033019",
+        "adzuna:us:6002032240",
+        "adzuna:us:6001905159",
+        "adzuna:us:6001904980",
+        "adzuna:us:6001902517",
+        "adzuna:us:6001902494",
+        "adzuna:us:6001902528",
+        "adzuna:us:6001902518",
+        "adzuna:us:6001449944",
+        "adzuna:us:6001449943"
+      ],
+      "metric_refs": [
+        "demand"
+      ],
+      "caveat": "The sample has 0 posting(s) without a usable date."
+    },
+    {
+      "dimension": "compensation",
+      "finding": "0 of 39 relevant posting(s) disclosed pay (0.0%).",
+      "confidence": "Low",
+      "supporting_postings": 0,
+      "evidence_ids": [],
+      "metric_refs": [
+        "compensation"
+      ],
+      "caveat": "Disclosure requires an explicit salary statement in the source excerpt."
+    },
+    {
+      "dimension": "skills",
+      "finding": "Skill extraction covered 39 of 39 relevant posting(s).",
+      "confidence": "Medium",
+      "supporting_postings": 39,
+      "evidence_ids": [
+        "adzuna:us:6002542882",
+        "adzuna:us:6002443972",
+        "adzuna:us:6002443495",
+        "adzuna:us:6002443341",
+        "adzuna:us:6002443309",
+        "adzuna:us:6002442420",
+        "adzuna:us:6002441822",
+        "adzuna:us:6002424601",
+        "adzuna:us:6002336821",
+        "adzuna:us:6002289368",
+        "adzuna:us:6002288794",
+        "adzuna:us:6002286172",
+        "adzuna:us:6002285799",
+        "adzuna:us:6002285511",
+        "adzuna:us:6002259707",
+        "adzuna:us:6002253282",
+        "adzuna:us:6002205543",
+        "adzuna:us:6002176116",
+        "adzuna:us:6002129908",
+        "adzuna:us:6002105596",
+        "adzuna:us:6002078221",
+        "adzuna:us:6002047540",
+        "adzuna:us:6002047594",
+        "adzuna:us:6002043450",
+        "adzuna:us:6002043162",
+        "adzuna:us:6002043112",
+        "adzuna:us:6002041535",
+        "adzuna:us:6002041408",
+        "adzuna:us:6002041349",
+        "adzuna:us:6002033019",
+        "adzuna:us:6002032240",
+        "adzuna:us:6001905159",
+        "adzuna:us:6001904980",
+        "adzuna:us:6001902517",
+        "adzuna:us:6001902494",
+        "adzuna:us:6001902528",
+        "adzuna:us:6001902518",
+        "adzuna:us:6001449944",
+        "adzuna:us:6001449943"
+      ],
+      "metric_refs": [
+        "skills"
+      ],
+      "caveat": "Coverage requires a reviewed posting with a usable excerpt."
+    }
+  ],
+  "recommendations": {
+    "suggested_title": "Software Engineer-Other - Advanced",
+    "salary_band": null,
+    "top_skills": [
+      "AWS",
+      "Python",
+      "C++"
+    ],
+    "rationale": "Use the most frequent title in reviewed ads and prioritise explicitly requested skills when those signals are available. A salary recommendation requires at least three reviewed usable disclosures in the same currency.",
+    "title_evidence_ids": [
+      "adzuna:us:6002043162",
+      "adzuna:us:6002041535",
+      "adzuna:us:6002041349"
+    ],
+    "salary_evidence_ids": []
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "The sampled ads show mixed employer-side signals across recent activity, employer concentration, and recurring skills. Candidate availability and time-to-hire are unmeasured.",
+    "provisional": false
+  },
+  "metrics": {
+    "demand": {
+      "relevant": {
+        "count": 39,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "unknown_posted_dates": 0,
+      "recency": [
+        {
+          "count": 39,
+          "evidence_ids": [
+            "adzuna:us:6002542882",
+            "adzuna:us:6002443972",
+            "adzuna:us:6002443495",
+            "adzuna:us:6002443341",
+            "adzuna:us:6002443309",
+            "adzuna:us:6002442420",
+            "adzuna:us:6002441822",
+            "adzuna:us:6002424601",
+            "adzuna:us:6002336821",
+            "adzuna:us:6002289368",
+            "adzuna:us:6002288794",
+            "adzuna:us:6002286172",
+            "adzuna:us:6002285799",
+            "adzuna:us:6002285511",
+            "adzuna:us:6002259707",
+            "adzuna:us:6002253282",
+            "adzuna:us:6002205543",
+            "adzuna:us:6002176116",
+            "adzuna:us:6002129908",
+            "adzuna:us:6002105596",
+            "adzuna:us:6002078221",
+            "adzuna:us:6002047540",
+            "adzuna:us:6002047594",
+            "adzuna:us:6002043450",
+            "adzuna:us:6002043162",
+            "adzuna:us:6002043112",
+            "adzuna:us:6002041535",
+            "adzuna:us:6002041408",
+            "adzuna:us:6002041349",
+            "adzuna:us:6002033019",
+            "adzuna:us:6002032240",
+            "adzuna:us:6001905159",
+            "adzuna:us:6001904980",
+            "adzuna:us:6001902517",
+            "adzuna:us:6001902494",
+            "adzuna:us:6001902528",
+            "adzuna:us:6001902518",
+            "adzuna:us:6001449944",
+            "adzuna:us:6001449943"
+          ],
+          "days": 7
+        },
+        {
+          "count": 39,
+          "evidence_ids": [
+            "adzuna:us:6002542882",
+            "adzuna:us:6002443972",
+            "adzuna:us:6002443495",
+            "adzuna:us:6002443341",
+            "adzuna:us:6002443309",
+            "adzuna:us:6002442420",
+            "adzuna:us:6002441822",
+            "adzuna:us:6002424601",
+            "adzuna:us:6002336821",
+            "adzuna:us:6002289368",
+            "adzuna:us:6002288794",
+            "adzuna:us:6002286172",
+            "adzuna:us:6002285799",
+            "adzuna:us:6002285511",
+            "adzuna:us:6002259707",
+            "adzuna:us:6002253282",
+            "adzuna:us:6002205543",
+            "adzuna:us:6002176116",
+            "adzuna:us:6002129908",
+            "adzuna:us:6002105596",
+            "adzuna:us:6002078221",
+            "adzuna:us:6002047540",
+            "adzuna:us:6002047594",
+            "adzuna:us:6002043450",
+            "adzuna:us:6002043162",
+            "adzuna:us:6002043112",
+            "adzuna:us:6002041535",
+            "adzuna:us:6002041408",
+            "adzuna:us:6002041349",
+            "adzuna:us:6002033019",
+            "adzuna:us:6002032240",
+            "adzuna:us:6001905159",
+            "adzuna:us:6001904980",
+            "adzuna:us:6001902517",
+            "adzuna:us:6001902494",
+            "adzuna:us:6001902528",
+            "adzuna:us:6001902518",
+            "adzuna:us:6001449944",
+            "adzuna:us:6001449943"
+          ],
+          "days": 30
+        }
+      ],
+      "top_employers": [
+        {
+          "count": 7,
+          "evidence_ids": [
+            "adzuna:us:6002047540",
+            "adzuna:us:6002047594",
+            "adzuna:us:6002043450",
+            "adzuna:us:6002043162",
+            "adzuna:us:6002043112",
+            "adzuna:us:6002041535",
+            "adzuna:us:6002041349"
+          ],
+          "name": "Pinnacle Technical Resources"
+        },
+        {
+          "count": 4,
+          "evidence_ids": [
+            "adzuna:us:6001902517",
+            "adzuna:us:6001902494",
+            "adzuna:us:6001902528",
+            "adzuna:us:6001902518"
+          ],
+          "name": "Dell, Inc."
+        },
+        {
+          "count": 2,
+          "evidence_ids": [
+            "adzuna:us:6002288794",
+            "adzuna:us:6002105596"
+          ],
+          "name": "Apple"
+        },
+        {
+          "count": 2,
+          "evidence_ids": [
+            "adzuna:us:6001905159",
+            "adzuna:us:6001904980"
+          ],
+          "name": "JPMorgan Chase Bank, N.A."
+        },
+        {
+          "count": 2,
+          "evidence_ids": [
+            "adzuna:us:6002285799",
+            "adzuna:us:6002205543"
+          ],
+          "name": "JPMorganChase"
+        },
+        {
+          "count": 2,
+          "evidence_ids": [
+            "adzuna:us:6001449944",
+            "adzuna:us:6001449943"
+          ],
+          "name": "Oracle"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002443972"
+          ],
+          "name": "AT&T"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002129908"
+          ],
+          "name": "Blue Origin"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002443341"
+          ],
+          "name": "Boeing"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002289368"
+          ],
+          "name": "Cloudera"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002033019"
+          ],
+          "name": "Drevol"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002336821"
+          ],
+          "name": "FCCU Career"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002253282"
+          ],
+          "name": "FINRA"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002542882"
+          ],
+          "name": "Fortive"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002176116"
+          ],
+          "name": "GD Information Technology"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002041408"
+          ],
+          "name": "Genesis10"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002441822"
+          ],
+          "name": "Google"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002286172"
+          ],
+          "name": "INFINITE CHOICE"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002259707"
+          ],
+          "name": "Jobot"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002443495"
+          ],
+          "name": "Lockheed Martin"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002078221"
+          ],
+          "name": "Lynx Software Technologies, Inc."
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002424601"
+          ],
+          "name": "MLB"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002285511"
+          ],
+          "name": "Neuralink"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002442420"
+          ],
+          "name": "NVIDIA"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002443309"
+          ],
+          "name": "Oracle Corporation"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002032240"
+          ],
+          "name": "Russ Hadick & Associates"
+        }
+      ],
+      "unknown_employers": 0
+    },
+    "compensation": {
+      "disclosed": {
+        "count": 0,
+        "evidence_ids": []
+      },
+      "usable": {
+        "count": 0,
+        "evidence_ids": []
+      },
+      "disclosure_share_pct": 0.0,
+      "distribution": null
+    },
+    "skills": {
+      "analysed": {
+        "count": 39,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "top_skills": [
+        {
+          "count": 4,
+          "evidence_ids": [
+            "adzuna:us:6002047540",
+            "adzuna:us:6002043162",
+            "adzuna:us:6002041535",
+            "adzuna:us:6002041349"
+          ],
+          "name": "AWS"
+        },
+        {
+          "count": 4,
+          "evidence_ids": [
+            "adzuna:us:6002336821",
+            "adzuna:us:6002047540",
+            "adzuna:us:6002043162",
+            "adzuna:us:6002033019"
+          ],
+          "name": "Python"
+        },
+        {
+          "count": 2,
+          "evidence_ids": [
+            "adzuna:us:6002033019",
+            "adzuna:us:6002032240"
+          ],
+          "name": "C++"
+        },
+        {
+          "count": 2,
+          "evidence_ids": [
+            "adzuna:us:6002047594",
+            "adzuna:us:6002041349"
+          ],
+          "name": "Java"
+        },
+        {
+          "count": 2,
+          "evidence_ids": [
+            "adzuna:us:6002047540",
+            "adzuna:us:6002047594"
+          ],
+          "name": "React"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002336821"
+          ],
+          "name": ".NET"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002047594"
+          ],
+          "name": "Angular"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002336821"
+          ],
+          "name": "APEX SDK"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002041408"
+          ],
+          "name": "Azure"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002043450"
+          ],
+          "name": "Azure Functions"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002441822"
+          ],
+          "name": "Bachelor's degree or equivalent practical experience."
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002041408"
+          ],
+          "name": "Databricks"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002176116"
+          ],
+          "name": "DevSecOps"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002043450"
+          ],
+          "name": "Dynamics 365"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002176116"
+          ],
+          "name": "Large Language Model (LLM) Fine-Tuning"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002032240"
+          ],
+          "name": "Linux"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002176116"
+          ],
+          "name": "Machine Learning Operations"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002033019"
+          ],
+          "name": "modern C++"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002176116"
+          ],
+          "name": "Python (Programming Language)"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002176116"
+          ],
+          "name": "Relational Database"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002043450"
+          ],
+          "name": "Siebel"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002041349"
+          ],
+          "name": "Spring"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002047594"
+          ],
+          "name": "Spring Boot"
+        },
+        {
+          "count": 1,
+          "evidence_ids": [
+            "adzuna:us:6002041349"
+          ],
+          "name": "Springboot"
+        }
+      ]
+    }
+  },
+  "run_notes": {
+    "questions_and_answers": [
+      {
+        "questions": [
+          "Could you please specify the engineering discipline (e.g., Software, Civil, Mechanical)?"
+        ],
+        "answer": "Software"
+      }
+    ],
+    "search_attempts": [
+      {
+        "attempt": 0,
+        "plan": {
+          "seniority": null,
+          "work_mode": null,
+          "currency": null,
+          "date_range": null,
+          "title_variants": [
+            "Software Engineer"
+          ],
+          "location": "Texas",
+          "country_code": "us",
+          "lookback_days": 30,
+          "target_postings": 100,
+          "rationale": "The search utilizes common industry job titles for software roles to maximize candidate reach. A 30-day lookback window is applied as the default to ensure the data captured is recent and relevant for the Texas market."
+        },
+        "postings_retrieved": 50,
+        "notes": [
+          "requested title"
+        ],
+        "queries": [
+          {
+            "search_attempt": 0,
+            "query": {
+              "title": "Software Engineer",
+              "location": "Texas",
+              "country_code": "us",
+              "page": 1,
+              "page_size": 50,
+              "lookback_days": 30
+            },
+            "query_id": "035067ef343d9b5a2b58c21145c6403d00ec282205c9e499799c92ba2f403d12",
+            "http_attempts": 1,
+            "fetched": 50,
+            "omitted": 0,
+            "provider_total": 1269,
+            "has_next_page": true,
+            "error": null
+          }
+        ]
+      }
+    ],
+    "postings_retrieved": 50,
+    "postings_unique": 50,
+    "postings_relevant": 39,
+    "postings_analysed": 39,
+    "assumptions": [
+      "Employer-side outlook uses the sampled ads and heuristic thresholds.",
+      "Standard annualization uses 40 hours per week and 52 weeks per year when applicable; explicit schedules can override these factors.",
+      "Currency cohorts stay separate. Salary statistics describe annualized posting midpoints."
+    ],
+    "warnings": [],
+    "coverage": {
+      "eligible": {
+        "count": 40,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002043009",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "reviewed": {
+        "count": 40,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002043009",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "reviewed_relevant": {
+        "count": 39,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "screened_only": {
+        "count": 0,
+        "evidence_ids": []
+      },
+      "rejected": {
+        "count": 1,
+        "evidence_ids": [
+          "adzuna:us:6002043009"
+        ]
+      },
+      "dated": {
+        "count": 39,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "known_employers": {
+        "count": 39,
+        "evidence_ids": [
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041349",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002105596",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002205543",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002542882",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002032240"
+        ]
+      },
+      "pay_checked": {
+        "count": 39,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "skills_analysed": {
+        "count": 39,
+        "evidence_ids": [
+          "adzuna:us:6002542882",
+          "adzuna:us:6002443972",
+          "adzuna:us:6002443495",
+          "adzuna:us:6002443341",
+          "adzuna:us:6002443309",
+          "adzuna:us:6002442420",
+          "adzuna:us:6002441822",
+          "adzuna:us:6002424601",
+          "adzuna:us:6002336821",
+          "adzuna:us:6002289368",
+          "adzuna:us:6002288794",
+          "adzuna:us:6002286172",
+          "adzuna:us:6002285799",
+          "adzuna:us:6002285511",
+          "adzuna:us:6002259707",
+          "adzuna:us:6002253282",
+          "adzuna:us:6002205543",
+          "adzuna:us:6002176116",
+          "adzuna:us:6002129908",
+          "adzuna:us:6002105596",
+          "adzuna:us:6002078221",
+          "adzuna:us:6002047540",
+          "adzuna:us:6002047594",
+          "adzuna:us:6002043450",
+          "adzuna:us:6002043162",
+          "adzuna:us:6002043112",
+          "adzuna:us:6002041535",
+          "adzuna:us:6002041408",
+          "adzuna:us:6002041349",
+          "adzuna:us:6002033019",
+          "adzuna:us:6002032240",
+          "adzuna:us:6001905159",
+          "adzuna:us:6001904980",
+          "adzuna:us:6001902517",
+          "adzuna:us:6001902494",
+          "adzuna:us:6001902528",
+          "adzuna:us:6001902518",
+          "adzuna:us:6001449944",
+          "adzuna:us:6001449943"
+        ]
+      },
+      "truncated": {
+        "count": 0,
+        "evidence_ids": []
+      },
+      "complete_batches": [
+        "batch-0001",
+        "batch-0002",
+        "batch-0003",
+        "batch-0004"
+      ],
+      "partial_batches": [],
+      "failed_batches": []
+    },
+    "synthesis": "model_selected",
+    "model_provider": "google",
+    "model_name": "gemini-3.1-flash-lite",
+    "models_used": [
+      "gemini-3.1-flash-lite"
+    ],
+    "model_calls": 11,
+    "http_calls": 1,
+    "analysis_as_of": "2026-12-13T13:58:41.715729Z"
+  },
+  "sources": [
+    {
+      "evidence_id": "adzuna:us:6002542882",
+      "url": "https://www.adzuna.com/details/6002542882?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002443972",
+      "url": "https://www.adzuna.com/details/6002443972?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002443495",
+      "url": "https://www.adzuna.com/details/6002443495?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002443341",
+      "url": "https://www.adzuna.com/details/6002443341?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002443309",
+      "url": "https://www.adzuna.com/details/6002443309?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002442420",
+      "url": "https://www.adzuna.com/details/6002442420?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002441822",
+      "url": "https://www.adzuna.com/details/6002441822?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002424601",
+      "url": "https://www.adzuna.com/details/6002424601?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002336821",
+      "url": "https://www.adzuna.com/details/6002336821?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002289368",
+      "url": "https://www.adzuna.com/details/6002289368?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002288794",
+      "url": "https://www.adzuna.com/details/6002288794?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002286172",
+      "url": "https://www.adzuna.com/details/6002286172?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002285799",
+      "url": "https://www.adzuna.com/land/ad/6002285799?se=QnD7FP328RGSCe0hnxOY1A&utm_medium=api&v=BA1C4C6E6DFF96F070D197151FD0F7AAAB2C005D",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002285511",
+      "url": "https://www.adzuna.com/details/6002285511?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002259707",
+      "url": "https://www.adzuna.com/land/ad/6002259707?se=QnD7FP328RGSCe0hnxOY1A&utm_medium=api&v=1AEA66ED43FFF247A7D5022EA9DD7EE85BB60E02",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002253282",
+      "url": "https://www.adzuna.com/details/6002253282?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002205543",
+      "url": "https://www.adzuna.com/land/ad/6002205543?se=QnD7FP328RGSCe0hnxOY1A&utm_medium=api&v=F02A922B9CF739C51A983B08E057C20F037940C8",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002176116",
+      "url": "https://www.adzuna.com/land/ad/6002176116?se=QnD7FP328RGSCe0hnxOY1A&utm_medium=api&v=531637332C2CE38A4800CDDE350296D9AB20F5B1",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002129908",
+      "url": "https://www.adzuna.com/details/6002129908?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002105596",
+      "url": "https://www.adzuna.com/details/6002105596?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002078221",
+      "url": "https://www.adzuna.com/details/6002078221?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002047540",
+      "url": "https://www.adzuna.com/details/6002047540?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002047594",
+      "url": "https://www.adzuna.com/details/6002047594?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002043450",
+      "url": "https://www.adzuna.com/details/6002043450?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002043162",
+      "url": "https://www.adzuna.com/details/6002043162?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002043112",
+      "url": "https://www.adzuna.com/details/6002043112?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002041535",
+      "url": "https://www.adzuna.com/details/6002041535?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002041408",
+      "url": "https://www.adzuna.com/details/6002041408?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002041349",
+      "url": "https://www.adzuna.com/details/6002041349?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002033019",
+      "url": "https://www.adzuna.com/details/6002033019?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6002032240",
+      "url": "https://www.adzuna.com/details/6002032240?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001905159",
+      "url": "https://www.adzuna.com/details/6001905159?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001904980",
+      "url": "https://www.adzuna.com/details/6001904980?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001902517",
+      "url": "https://www.adzuna.com/details/6001902517?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001902494",
+      "url": "https://www.adzuna.com/details/6001902494?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001902528",
+      "url": "https://www.adzuna.com/details/6001902528?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001902518",
+      "url": "https://www.adzuna.com/details/6001902518?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001449944",
+      "url": "https://www.adzuna.com/details/6001449944?utm_medium=api",
+      "provider": "adzuna"
+    },
+    {
+      "evidence_id": "adzuna:us:6001449943",
+      "url": "https://www.adzuna.com/details/6001449943?utm_medium=api",
+      "provider": "adzuna"
+    }
+  ]
+}
