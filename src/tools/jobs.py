@@ -4,9 +4,12 @@ from langchain_core.tools import BaseTool, tool
 
 from src.schemas.search import JobQuery
 from src.services.adzuna import AdzunaClient
+from src.services.budget import RunBudget
 
 
-def create_search_jobs_tool(client: AdzunaClient) -> BaseTool:
+def create_search_jobs_tool(
+    client: AdzunaClient, *, budget: RunBudget | None = None
+) -> BaseTool:
     @tool(args_schema=JobQuery, response_format="content_and_artifact")
     def search_jobs(
         title: str,
@@ -25,7 +28,7 @@ def create_search_jobs_tool(client: AdzunaClient) -> BaseTool:
             page_size=page_size,
             lookback_days=lookback_days,
         )
-        result = client.search(query)
+        result = client.search(query, budget=budget)
         content = result.model_dump_json(exclude={"postings"}, exclude_none=True)
         return content, result.model_dump(mode="json")
 

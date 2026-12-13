@@ -4,11 +4,27 @@ import httpx
 import pytest
 from langchain_core.exceptions import OutputParserException
 
+from src.config import Settings
 from src.prompts.intake import INTAKE_V1
 from src.prompts.search import SEARCH_PLAN_V1
 from src.schemas.common import ErrorKind
 from src.schemas.hiring import IntakeResult, SearchPlan
+from src.services import llm
 from src.services.llm import StructuredCallError, invoke_structured
+
+
+def test_sdk_native_retries_cannot_bypass_graph_attempt_counts(monkeypatch):
+    google, groq = Mock(), Mock()
+    monkeypatch.setattr(llm, "ChatGoogleGenerativeAI", google)
+    monkeypatch.setattr(llm, "ChatGroq", groq)
+    settings = Settings(
+        google_api_key="synthetic", groq_api_key="synthetic", max_run_seconds=4
+    )
+    llm.create_chat_model(settings, "google")
+    llm.create_chat_model(settings, "groq")
+    assert google.call_args.kwargs["timeout"] == groq.call_args.kwargs["timeout"] == 4
+    assert google.call_args.kwargs["max_retries"] == 1
+    assert groq.call_args.kwargs["max_retries"] == 0
 
 
 def test_injected_model_returns_validated_pydantic_data():
@@ -52,7 +68,7 @@ def test_malformed_structured_return_is_rejected(response):
     ("provider_error", "kind"),
     [
         (OutputParserException("synthetic-private-output"), ErrorKind.INVALID_OUTPUT),
-        (httpx.ReadTimeout("synthetic-private-url"), ErrorKind.PROVIDER),
+        (httpx.ReadTimeout("synthetic-private-url"), ErrorKind.TRANSIENT),
     ],
 )
 def test_errors_are_classified_and_sanitized(provider_error, kind):

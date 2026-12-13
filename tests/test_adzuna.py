@@ -10,6 +10,23 @@ import pytest
 from src.config import Settings
 from src.schemas.search import JobQuery, SearchErrorKind
 from src.services.adzuna import AdzunaClient
+from src.services.budget import RunBudget
+
+
+def test_http_budget_counts_failed_requests_and_skips_backoff_when_exhausted(query):
+    settings = Settings(
+        adzuna_app_id="synthetic-id",
+        adzuna_app_key="synthetic-key",
+        max_run_http_calls=1,
+    )
+    budget = RunBudget(settings, {}, "fixture")
+    handler = Mock(return_value=httpx.Response(429, headers={"Retry-After": "3"}))
+    sleep = Mock()
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        result = AdzunaClient(settings, http, sleep=sleep).search(query, budget=budget)
+    assert result.error == SearchErrorKind.RUN_BUDGET
+    assert result.http_attempts == handler.call_count == budget.counts["http"] == 1
+    sleep.assert_not_called()
 
 
 @pytest.fixture
@@ -86,6 +103,7 @@ def test_maps_page_and_omits_credential_bearing_http_log(query, caplog):
         (400, SearchErrorKind.INVALID_ARGUMENTS),
         (401, SearchErrorKind.AUTH),
         (403, SearchErrorKind.AUTH),
+        (410, SearchErrorKind.AUTH),
     ],
 )
 def test_permanent_failures_do_not_retry(query, status, expected):

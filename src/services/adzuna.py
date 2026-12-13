@@ -17,6 +17,7 @@ from src.analysis.normalize import parse_posted_at
 from src.config import Settings
 from src.schemas.postings import NormalizedPosting
 from src.schemas.search import JobQuery, SearchErrorKind, SearchPage
+from src.services.budget import RunBudget
 
 API_ROOT = "https://api.adzuna.com/v1/api/jobs"
 COUNTRY_CURRENCIES = {
@@ -52,7 +53,7 @@ def _hide_adzuna_request_url(record: logging.LogRecord) -> bool:
 
 
 def _http_error(status: int) -> SearchErrorKind:
-    if status in (401, 403):
+    if status in (401, 403, 410):
         return SearchErrorKind.AUTH
     if status == 429:
         return SearchErrorKind.RATE_LIMIT
@@ -158,12 +159,24 @@ class AdzunaClient:
         self.now = now
         logging.getLogger("httpx").addFilter(_hide_adzuna_request_url)
 
-    def search(self, query: JobQuery) -> SearchPage:
+    def search(self, query: JobQuery, *, budget: RunBudget | None = None) -> SearchPage:
         query_id = hashlib.sha256(query.model_dump_json().encode()).hexdigest()
         if query.country_code not in COUNTRY_CURRENCIES:
             raise ValueError("Unsupported Adzuna country code.")
 
         for attempt in range(1, self.settings.max_http_attempts + 1):
+            if budget is not None and not budget.reserve("http"):
+                return SearchPage(
+                    query_id=query_id,
+                    http_attempts=attempt - 1,
+                    error=SearchErrorKind.RUN_BUDGET,
+                )
+            started = budget.clock() if budget else 0.0
+            timeout = (
+                min(self.settings.http_timeout_seconds, budget.remaining)
+                if budget
+                else self.settings.http_timeout_seconds
+            )
             retry_after = None
             try:
                 response = self.client.get(
@@ -178,22 +191,37 @@ class AdzunaClient:
                         "sort_by": "date",
                     },
                     headers={"Accept": "application/json"},
-                    timeout=self.settings.http_timeout_seconds,
+                    timeout=timeout,
                     follow_redirects=False,
                 )
             except httpx.TransportError:
                 error = SearchErrorKind.TRANSIENT
             except httpx.DecodingError:
-                return SearchPage(
-                    query_id=query_id,
-                    http_attempts=attempt,
-                    error=SearchErrorKind.INVALID_RESPONSE,
-                )
+                error = SearchErrorKind.INVALID_RESPONSE
             else:
                 if response.is_success:
-                    return self._parse_page(response, query, query_id, attempt)
+                    page = self._parse_page(response, query, query_id, attempt)
+                    if budget:
+                        budget.record(
+                            started,
+                            stage="adzuna_search",
+                            provider="adzuna",
+                            attempt=attempt,
+                            outcome=page.error.value if page.error else "ok",
+                            rows=page.fetched,
+                        )
+                    return page
                 error = _http_error(response.status_code)
                 retry_after = response.headers.get("Retry-After")
+            if budget:
+                budget.record(
+                    started,
+                    stage="adzuna_search",
+                    provider="adzuna",
+                    attempt=attempt,
+                    outcome=error.value,
+                    rows=0,
+                )
             if error not in (SearchErrorKind.TRANSIENT, SearchErrorKind.RATE_LIMIT):
                 break
             if attempt == self.settings.max_http_attempts:
@@ -201,7 +229,19 @@ class AdzunaClient:
             delay = _retry_delay(retry_after, attempt, self.now())
             if delay > RETRY_DELAY_LIMIT:
                 break
-            self.sleep(delay)
+            if budget:
+                if budget.counts[
+                    "http"
+                ] >= self.settings.max_run_http_calls or not budget.wait(
+                    delay, sleep=self.sleep
+                ):
+                    return SearchPage(
+                        query_id=query_id,
+                        http_attempts=attempt,
+                        error=SearchErrorKind.RUN_BUDGET,
+                    )
+            else:
+                self.sleep(delay)
 
         return SearchPage(query_id=query_id, http_attempts=attempt, error=error)
 

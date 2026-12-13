@@ -39,7 +39,8 @@ from src.config import Settings
 from src.schemas.common import RunStatus
 from src.schemas.search import MAX_PAGE_SIZE
 from src.services.adzuna import AdzunaClient
-from src.services.llm import ModelProvider
+from src.services.budget import RunBudget
+from src.services.llm import ModelProvider, ModelRun
 from src.tools.jobs import create_search_jobs_tool
 
 
@@ -56,15 +57,34 @@ def build_graph(
     analyse: bool = False,
     brief: bool = False,
     provider: ModelProvider | None = None,
+    fallback_model: tuple[ModelProvider, BaseChatModel] | None = None,
 ) -> CompiledStateGraph:
     """Compile a graph whose dependencies are held outside checkpointed state."""
     analyse = analyse or brief
+    names = {"google": settings.primary_model, "groq": settings.fallback_model}
+    models = [(provider or "model", names.get(provider), model)]
+    if fallback_model and fallback_model[0] != provider:
+        fallback_provider, secondary = fallback_model
+        models.append((fallback_provider, names[fallback_provider], secondary))
+
+    def budget_for(state: TalentScoutState) -> RunBudget:
+        return RunBudget(settings, state.get("run_budget", {}), state["run_id"])
+
+    def model_node(node, **kwargs):
+        def invoke(state: TalentScoutState) -> TalentScoutState:
+            budget = budget_for(state)
+            runtime = ModelRun(budget, node.__name__, models)
+            update = node(state, model=model, runtime=runtime, **kwargs)
+            return {**update, "run_budget": budget.snapshot()}
+
+        return invoke
+
     graph = StateGraph(TalentScoutState)
-    graph.add_node("intake", partial(intake, model=model))
+    graph.add_node("intake", model_node(intake))
     graph.add_node("request_clarification", request_clarification)
     graph.add_node("clarify", clarify)
     graph.add_node("clarification_exhausted", clarification_exhausted)
-    graph.add_node("plan_search", partial(plan_search, model=model, settings=settings))
+    graph.add_node("plan_search", model_node(plan_search, settings=settings))
 
     graph.add_edge(START, "intake")
     graph.add_conditional_edges(
@@ -87,20 +107,20 @@ def build_graph(
         graph.add_edge("plan_search", END)
     else:
         jobs_tool = create_search_jobs_tool(jobs_client)
-        bound_model = model.bind_tools([jobs_tool])
+
+        def execute(state: TalentScoutState) -> TalentScoutState:
+            budget = budget_for(state)
+            update = execute_jobs_tool(
+                state, jobs_tool=create_search_jobs_tool(jobs_client, budget=budget)
+            )
+            return {**update, "run_budget": budget.snapshot()}
+
         graph.add_node("start_search", partial(start_search, now=jobs_client.now))
         graph.add_node(
             "select_jobs_tool",
-            partial(
-                select_jobs_tool,
-                settings=settings,
-                model=bound_model,
-                jobs_tool=jobs_tool,
-            ),
+            model_node(select_jobs_tool, settings=settings, jobs_tool=jobs_tool),
         )
-        graph.add_node(
-            "execute_jobs_tool", partial(execute_jobs_tool, jobs_tool=jobs_tool)
-        )
+        graph.add_node("execute_jobs_tool", execute)
         graph.add_node("assess_postings", assess_postings)
         graph.add_node("broaden_search", partial(broaden_search, settings=settings))
         graph.add_node(
@@ -129,7 +149,7 @@ def build_graph(
                 "prepare_analysis", partial(prepare_analysis, settings=settings)
             )
             graph.add_node(
-                "analyse_batch", partial(analyse_batch, model=model, settings=settings)
+                "analyse_batch", model_node(analyse_batch, settings=settings)
             )
             graph.add_node(
                 "aggregate_analysis",
@@ -145,9 +165,8 @@ def build_graph(
             if brief:
                 graph.add_node(
                     "synthesize_brief",
-                    partial(
+                    model_node(
                         synthesize_brief,
-                        model=model,
                         settings=settings,
                         provider=provider,
                     ),

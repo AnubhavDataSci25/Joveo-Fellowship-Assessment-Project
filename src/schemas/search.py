@@ -21,6 +21,7 @@ class SearchErrorKind(StrEnum):
     INVALID_ARGUMENTS = "invalid_arguments"
     INVALID_RESPONSE = "invalid_response"
     PROVIDER = "provider"
+    RUN_BUDGET = "run_budget"
 
 
 class JobQuery(Contract):
@@ -41,7 +42,7 @@ class SearchScope(Contract):
 
 class SearchPage(Contract):
     query_id: Text
-    http_attempts: PositiveCount
+    http_attempts: Count
     fetched: Count = 0
     omitted: Count = 0
     provider_total: Count | None = None
@@ -53,7 +54,7 @@ class QueryRecord(Contract):
     search_attempt: Count
     query: JobQuery
     query_id: Text
-    http_attempts: PositiveCount
+    http_attempts: Count
     fetched: Count
     omitted: Count
     provider_total: Count | None

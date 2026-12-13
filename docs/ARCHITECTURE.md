@@ -60,8 +60,25 @@ The [state field reference](PROGRESS.md#state-fields) lists the full shared stat
 | `batches`, `batch_index`, `batch_results` | Store ordered batches with their estimated cost and excerpt limits, the processing position, and validated outcomes keyed by batch ID. |
 | `metrics`, `analysis_coverage` | Store demand, compensation and skill metrics alongside per-metric evidence counts and complete, partial and failed batch IDs. |
 | `analysis_as_of`, `brief`, `markdown` | Record the reference time for recency, the validated report, and its derived Markdown. |
+| `run_budget` | Checkpoints attempts, accumulated provider time, provider availability, quota exhaustion, and the last successful model per thread. |
 
 The compiled graph holds the injected model and an `InMemorySaver` outside the serialized state. Each thread has its own checkpoint history, and restarting the process clears that history. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+
+### Provider failures and run limits
+
+| Outcome | Behaviour |
+| --- | --- |
+| Malformed schema or invalid evidence | The same model gets at most one correction attempt with safe feedback. The alternate model can try if configured and within budget. |
+| Model authentication, permission or unavailable model | The failing provider is disabled for this run. An available alternate handles subsequent model work. |
+| Transient model failure | Retries use bounded backoff. The alternate can take over if attempts are exhausted. |
+| Model rate limit | Only the same provider can retry, with a usable bounded `Retry-After`. Otherwise the run stops model calls and preserves deterministic results. |
+| Adzuna auth or invalid request | The request stops without a retry. |
+| Adzuna connection, timeout, server or quota failure | Transport retries use a separate ceiling and respect bounded `Retry-After` waits. Earlier pages remain available. |
+| Run limit exhausted | Intake or planning can end blocked. Collection, analysis and brief synthesis preserve available evidence and report partial coverage when possible. |
+
+The active-time budget is checked at the provider boundaries. HTTP timeouts use remaining time and model admission reserves room for the configured request timeout. Human wait time and local processing are outside this budget. SDK request timeouts and the request-count ceilings provide additional bounds. The last successful provider stays preferred on the same thread. Tool-selection context uses portable query summaries so fallback does not need other providers' tool annotations.
+
+The event stream contains attempt metadata and counts, with provider errors reduced to a safe category. The CLI enables it with `--log-events`.
 
 ### Batch analysis and metric coverage
 

@@ -39,6 +39,10 @@ class ErrorKind(StrEnum):
     INVALID_OUTPUT = "invalid_output"
     PROVIDER = "provider"
     INPUT_BUDGET = "input_budget"
+    RUN_BUDGET = "run_budget"
+    RATE_LIMIT = "rate_limit"
+    AUTHENTICATION = "authentication"
+    TRANSIENT = "transient"
 
 
 class RunError(Contract):

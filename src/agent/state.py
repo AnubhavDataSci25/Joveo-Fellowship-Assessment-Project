@@ -82,6 +82,7 @@ class TalentScoutState(TypedDict, total=False):
     warnings: list[str]
     assumptions: list[str]
     errors: list[JsonRecord]
+    run_budget: JsonRecord
     brief: JsonRecord | None
     markdown: str | None
     status: str
@@ -124,6 +125,7 @@ def initialize_state(
         warnings=[],
         assumptions=[],
         errors=[],
+        run_budget={},
         brief=None,
         markdown=None,
         status=RunStatus.RUNNING.value,

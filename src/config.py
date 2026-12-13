@@ -50,6 +50,9 @@ class Settings(BaseModel):
     http_timeout_seconds: PositiveInt = 20
     max_http_attempts: PositiveInt = 3
     max_llm_attempts: PositiveInt = 2
+    max_run_model_calls: PositiveInt = 50
+    max_run_http_calls: PositiveInt = 24
+    max_run_seconds: PositiveInt = 180
     outlook_min_recent: PositiveInt = 10
     outlook_high_recent: PositiveInt = 30
     outlook_min_employers: PositiveInt = 3

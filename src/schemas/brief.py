@@ -277,6 +277,9 @@ class RunNotes(Contract):
     ) = None
     model_provider: Text | None = None
     model_name: Text | None = None
+    models_used: list[Text] = Field(default_factory=list)
+    model_calls: Count | None = None
+    http_calls: Count | None = None
     analysis_as_of: AwareDatetime | None = None
 
     @model_validator(mode="after")

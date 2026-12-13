@@ -258,7 +258,7 @@ def test_search_plan_cannot_change_request_scope_or_configured_budget(overrides)
     model, _ = scripted_model(
         (IntakeResult, resolved()), (SearchPlan, plan_reply(**overrides))
     )
-    graph = build_graph(Settings(), model)
+    graph = build_graph(Settings(max_llm_attempts=1), model)
 
     result = graph.invoke(
         initialize_state("Data Analyst in Austin"),
@@ -277,7 +277,7 @@ def test_invalid_intake_reply_ends_without_interrupt_or_plan():
     model, calls = scripted_model(
         (IntakeResult, {"synthetic-private-field": "private"})
     )
-    graph = build_graph(Settings(), model)
+    graph = build_graph(Settings(max_llm_attempts=1), model)
 
     result = graph.invoke(
         initialize_state("Engineer, Texas"),

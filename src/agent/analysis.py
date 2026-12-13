@@ -26,7 +26,7 @@ from src.schemas.postings import (
     NormalizedPosting,
     PostingObservation,
 )
-from src.services.llm import StructuredCallError, invoke_structured
+from src.services.llm import ModelRun, StructuredCallError, structured_step
 
 
 def _eligible(state: TalentScoutState) -> dict[str, NormalizedPosting]:
@@ -118,7 +118,11 @@ def _validate_batch(
 
 
 def analyse_batch(
-    state: TalentScoutState, *, model: BaseChatModel, settings: Settings
+    state: TalentScoutState,
+    *,
+    model: BaseChatModel,
+    settings: Settings,
+    runtime: ModelRun | None = None,
 ) -> TalentScoutState:
     index = state["batch_index"]
     batch = state["batches"][index]
@@ -149,12 +153,20 @@ def analyse_batch(
             "feedback": "",
         }
         failure = ErrorKind.INVALID_OUTPUT
-        for _ in range(min(settings.max_llm_attempts, 2)):
+        attempts = 1 if runtime else min(settings.max_llm_attempts, 2)
+
+        def validate(reply: BatchAnalysis) -> BatchAnalysis:
+            return _validate_batch(reply, batch["batch_id"], payloads)
+
+        for _ in range(attempts):
             try:
-                reply = invoke_structured(
-                    model, BatchAnalysis, BATCH_ANALYSIS_V1.invoke(prompt_values)
+                result = structured_step(
+                    model,
+                    BatchAnalysis,
+                    BATCH_ANALYSIS_V1.invoke(prompt_values),
+                    runtime=runtime,
+                    validate=validate,
                 )
-                result = _validate_batch(reply, batch["batch_id"], payloads)
                 break
             except StructuredCallError as exc:
                 failure = exc.kind

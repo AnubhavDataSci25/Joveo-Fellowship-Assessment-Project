@@ -19,7 +19,7 @@ from src.schemas.hiring import (
     IntakeResult,
     SearchPlan,
 )
-from src.services.llm import StructuredCallError, invoke_structured
+from src.services.llm import ModelRun, StructuredCallError, structured_step
 
 
 def _blocked_model_step(
@@ -32,7 +32,9 @@ def _blocked_model_step(
     }
 
 
-def intake(state: TalentScoutState, *, model: BaseChatModel) -> TalentScoutState:
+def intake(
+    state: TalentScoutState, *, model: BaseChatModel, runtime: ModelRun | None = None
+) -> TalentScoutState:
     raw_request = state["raw_request"]
     history = state.get("clarification_history", [])
     latest_answer = history[-1]["answer"] if history else None
@@ -54,7 +56,7 @@ def intake(state: TalentScoutState, *, model: BaseChatModel) -> TalentScoutState
             {"raw_request": raw_request, "clarification_history": json.dumps(history)}
         )
         try:
-            result = invoke_structured(model, IntakeResult, prompt)
+            result = structured_step(model, IntakeResult, prompt, runtime=runtime)
         except StructuredCallError as exc:
             return _blocked_model_step(state, "intake", exc.kind)
 
@@ -112,7 +114,11 @@ def clarification_exhausted(state: TalentScoutState) -> TalentScoutState:
 
 
 def plan_search(
-    state: TalentScoutState, *, model: BaseChatModel, settings: Settings
+    state: TalentScoutState,
+    *,
+    model: BaseChatModel,
+    settings: Settings,
+    runtime: ModelRun | None = None,
 ) -> TalentScoutState:
     try:
         request = HiringRequest.model_validate(state.get("request"))
@@ -123,9 +129,6 @@ def plan_search(
                 "lookback_days": settings.initial_lookback_days,
             }
         )
-        plan = invoke_structured(model, SearchPlan, prompt)
-    except StructuredCallError as exc:
-        return _blocked_model_step(state, "plan_search", exc.kind)
     except ValidationError:
         return _blocked_model_step(state, "plan_search", ErrorKind.INVALID_OUTPUT)
 
@@ -134,14 +137,24 @@ def plan_search(
     expected_lookback = (
         settings.initial_lookback_days if request.date_range is None else None
     )
-    if (
-        plan.model_dump(include=set(fixed_fields)) != fixed_fields
-        or plan.lookback_days != expected_lookback
-        or plan.target_postings != settings.target_postings
-        or request.role.casefold()
-        not in {title.casefold() for title in plan.title_variants}
-    ):
-        return _blocked_model_step(state, "plan_search", ErrorKind.INVALID_OUTPUT)
+
+    def validate(plan: SearchPlan) -> SearchPlan:
+        if (
+            plan.model_dump(include=set(fixed_fields)) != fixed_fields
+            or plan.lookback_days != expected_lookback
+            or plan.target_postings != settings.target_postings
+            or request.role.casefold()
+            not in {title.casefold() for title in plan.title_variants}
+        ):
+            raise StructuredCallError(ErrorKind.INVALID_OUTPUT)
+        return plan
+
+    try:
+        plan = structured_step(
+            model, SearchPlan, prompt, runtime=runtime, validate=validate
+        )
+    except StructuredCallError as exc:
+        return _blocked_model_step(state, "plan_search", exc.kind)
 
     return {
         "search_plan": plan.model_dump(mode="json"),

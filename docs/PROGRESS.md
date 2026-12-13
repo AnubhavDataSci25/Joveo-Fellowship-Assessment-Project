@@ -147,3 +147,17 @@ The `--brief` CLI path produces a Pydantic brief with a two-sentence summary, ev
 | `python main.py --help` and local brief schema binding | CLI options rendered. Both provider SDKs constructed the selection binding with synthetic keys. |
 
 No live run was made because model and Adzuna credentials are absent. The assessment fixtures and tests use synthetic provider responses.
+
+## Phase 8 — Reliability and end-to-end hardening
+
+**Status** `ready_for_commit`. The offline acceptance suite passed.
+
+Intake, planning, tool selection, extraction, and synthesis share bounded retry and fallback logic. Invalid output receives one safe correction attempt per provider. Authentication failures disable the failing model for the run. An exhausted model quota stops further model calls for that run. HTTP and model attempts share an active-time budget and have independent count limits. Provider calls and retry waits count toward the budget. Human clarification wait time is excluded.
+
+`--log-events` emits structured records with provider, node, duration, attempt, counts and a sanitized outcome. The report records models used and request counts. Partial and blocked outcomes retain the available evidence and surface actionable errors. See the [failure-mode reference](ARCHITECTURE.md#provider-failures-and-run-limits) and the [manual verification commands](../README.md#reliability-and-manual-verification).
+
+| Check (using the virtual environment) | Result |
+| --- | --- |
+| `python -m pytest -q -rs` | 150 passed, 0 failed, 1 skipped. Added synthetic tests cover both-provider failure, fallback, rate limits, budget isolation and exhaustion, prompt injection, and sanitized events. The live test skipped because it is opt-in. |
+| `TALENT_SCOUT_LIVE_TESTS=1` with `python -m pytest -q -rs tests/test_live.py` | One skip because Adzuna and model credentials are absent. Zero live calls. |
+| `python -m ruff check .`, `python -m ruff format --check .`, `python -m pip check` and `git diff --check` | All passed. |

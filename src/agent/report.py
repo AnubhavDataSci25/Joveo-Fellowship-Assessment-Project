@@ -28,7 +28,12 @@ from src.schemas.common import ErrorKind, RunError, RunStatus
 from src.schemas.hiring import HiringRequest
 from src.schemas.postings import BatchAnalysis, NormalizedPosting
 from src.schemas.search import QueryRecord, SearchScope
-from src.services.llm import ModelProvider, StructuredCallError, invoke_structured
+from src.services.llm import (
+    ModelProvider,
+    ModelRun,
+    StructuredCallError,
+    structured_step,
+)
 from src.utils.export import render_markdown
 
 
@@ -258,6 +263,7 @@ def synthesize_brief(
     model: BaseChatModel,
     settings: Settings,
     provider: ModelProvider | None,
+    runtime: ModelRun | None = None,
 ) -> TalentScoutState:
     request = HiringRequest.model_validate(state["request"])
     metrics, coverage, postings, sources, missing = _report_evidence(state, request)
@@ -277,8 +283,17 @@ def synthesize_brief(
         )
     errors = list(state.get("errors", []))
     if sources:
+
+        def validate(candidate: BriefSelection) -> BriefSelection:
+            if not all(
+                key in findings
+                for key in (candidate.demand, candidate.compensation, candidate.skills)
+            ):
+                raise StructuredCallError(ErrorKind.INVALID_OUTPUT)
+            return candidate
+
         try:
-            candidate = invoke_structured(
+            candidate = structured_step(
                 model,
                 BriefSelection,
                 BRIEF_SELECTION_V1.invoke(
@@ -297,12 +312,9 @@ def synthesize_brief(
                         ),
                     }
                 ),
+                runtime=runtime,
+                validate=validate,
             )
-            if not all(
-                key in findings
-                for key in (candidate.demand, candidate.compensation, candidate.skills)
-            ):
-                raise StructuredCallError(ErrorKind.INVALID_OUTPUT)
             selection, synthesis = candidate, "model_selected"
         except StructuredCallError as exc:
             synthesis, partial = "deterministic_fallback", True
@@ -316,6 +328,16 @@ def synthesize_brief(
             )
 
     counts = state["collection_counts"]
+    if any(entry["kind"] == ErrorKind.RUN_BUDGET for entry in errors):
+        warnings.append(
+            "A configured provider-call or active-time limit interrupted the run."
+        )
+    if any(entry["kind"] == ErrorKind.RATE_LIMIT for entry in errors):
+        warnings.append(
+            "A provider quota interrupted the run. Retry after the quota resets."
+        )
+    if runtime and runtime.budget.preferred in ("google", "groq"):
+        provider = runtime.budget.preferred
     brief = MarketBrief(
         run_id=state["run_id"],
         request=request,
@@ -339,6 +361,9 @@ def synthesize_brief(
             coverage=coverage,
             synthesis=synthesis,
             model_provider=provider,
+            models_used=runtime.budget.used if runtime else [],
+            model_calls=runtime.budget.counts["model"] if runtime else None,
+            http_calls=runtime.budget.counts["http"] if runtime else None,
             analysis_as_of=state["analysis_as_of"],
             model_name={
                 "google": settings.primary_model,

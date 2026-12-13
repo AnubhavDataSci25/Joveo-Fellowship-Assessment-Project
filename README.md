@@ -55,6 +55,28 @@ python main.py "Data Analyst in Austin, Texas, United States" --brief --output-d
 
 The brief shows confidence, supporting source IDs, and a directional outlook for the sampled employer activity. A sparse search can produce a provisional outlook and a null salary band. See the [brief policies](docs/ARCHITECTURE.md#brief-synthesis-and-export).
 
+### Reliability and manual verification
+
+Use `--log-events` to see JSON events on stderr while keeping report output on stdout. Events include the node, provider, attempt, elapsed time, and outcome. If both model keys are configured, the CLI can fall back from the selected model after bounded retries. Exhausted model quota stops further model calls for that run.
+
+The default run allows 50 model attempts, 24 Adzuna HTTP attempts, and 180 seconds of provider work and retry waits. Set `MAX_RUN_MODEL_CALLS`, `MAX_RUN_HTTP_CALLS`, and `MAX_RUN_SECONDS` in `.env` to use smaller limits or match your plan. Time spent answering clarification questions is outside this budget.
+
+```powershell
+# Verify clarification and search planning.
+python main.py "Engineer, Texas" --plan-only --log-events
+
+# Verify a complete evidence-linked brief when source terms permit model processing.
+python main.py "Data Analyst in Austin, Texas, United States" --brief --output-dir artifacts --log-events
+```
+
+The normal test suite uses synthetic responses. To opt into the small live test, use configured free-tier credentials and confirm that your data access permits sending excerpts to the selected provider.
+
+```powershell
+$env:TALENT_SCOUT_LIVE_TESTS = "1"
+python -m pytest -q tests/test_live.py
+Remove-Item Env:TALENT_SCOUT_LIVE_TESTS
+```
+
 ## Live provider checks
 
 Copy `.env.example` to `.env` if one does not exist. Edit `.env` locally and set `GOOGLE_API_KEY`, `GROQ_API_KEY`, `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` for the providers you want to check. Use credentials from a free-tier project or organization. Process environment variables take precedence over the file.

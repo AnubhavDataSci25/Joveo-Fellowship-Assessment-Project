@@ -197,7 +197,7 @@ def test_provider_failure_records_failed_batch_and_retains_screened_ads():
     assert final["analysis_coverage"]["screened_only"]["evidence_ids"] == ["1"]
     assert final["metrics"]["demand"]["relevant"]["count"] == 2
     assert final["metrics"]["skills"]["analysed"]["evidence_ids"] == ["2"]
-    assert state["errors"] == [{"stage": "analyse_batch", "kind": "provider"}]
+    assert state["errors"] == [{"stage": "analyse_batch", "kind": "transient"}]
 
 
 def test_global_percentiles_use_individual_midpoints_and_separate_currencies():

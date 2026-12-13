@@ -138,6 +138,12 @@ def render_markdown(brief: MarketBrief) -> str:
         lines.append(
             f"- Model: {_text(notes.model_name)} ({_text(notes.model_provider or 'unknown')})"
         )
+    if notes.models_used:
+        lines.append(f"- Models used: {_ids(notes.models_used)}")
+    if notes.model_calls is not None and notes.http_calls is not None:
+        lines.append(
+            f"- Model / HTTP requests: {notes.model_calls} / {notes.http_calls}"
+        )
     if notes.analysis_as_of:
         lines.append(f"- Analysis reference time: {notes.analysis_as_of.isoformat()}")
     if coverage := notes.coverage:

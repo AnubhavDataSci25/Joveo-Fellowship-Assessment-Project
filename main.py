@@ -15,8 +15,18 @@ from src.config import ConfigurationError, load_settings
 from src.schemas.brief import MarketBrief
 from src.schemas.common import RunStatus
 from src.services.adzuna import AdzunaClient
+from src.services.budget import event_logging
 from src.services.llm import create_chat_model
 from src.utils.export import export_brief
+
+ERROR_ACTIONS = {
+    "authentication": "Check the selected provider's credentials, account access and model ID.",
+    "rate_limit": "The provider quota was reached. Retry after its limit resets.",
+    "run_budget": "The run reached its configured provider-call or active-time limit.",
+    "transient": "The provider was temporarily unavailable. Retry the run later.",
+    "invalid_output": "The provider returned invalid data. Try again with a clearer request.",
+    "provider": "Check the provider's service status and configured model.",
+}
 
 
 def run_cli(
@@ -104,7 +114,8 @@ def run_cli(
     if state.get("missing_fields"):
         print("Missing details: " + ", ".join(state["missing_fields"]), file=sys.stderr)
     for error in state.get("errors", []):
-        print(f"{error['stage']} ({error['kind']})", file=sys.stderr)
+        action = ERROR_ACTIONS.get(error["kind"], "")
+        print(f"{error['stage']} ({error['kind']}) {action}".rstrip(), file=sys.stderr)
     return 1 if state["status"] == RunStatus.BLOCKED else 0
 
 
@@ -114,6 +125,11 @@ def main(argv: list[str] | None = None) -> int:
         "request", help="Hiring request, including role and location if known."
     )
     parser.add_argument("--provider", choices=["google", "groq"], default="google")
+    parser.add_argument(
+        "--log-events",
+        action="store_true",
+        help="Emit sanitized JSON events to stderr.",
+    )
     stages = parser.add_mutually_exclusive_group()
     stages.add_argument(
         "--plan-only", action="store_true", help="Stop after the validated search plan."
@@ -139,29 +155,55 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         settings = load_settings()
-        model = create_chat_model(settings, args.provider)
+        provider = args.provider
+        alternate = "groq" if provider == "google" else "google"
+        fallback = None
+        try:
+            model = create_chat_model(settings, provider)
+        except ConfigurationError as primary_error:
+            try:
+                settings.require_credentials(alternate)
+            except ConfigurationError:
+                raise primary_error from None
+            model = create_chat_model(settings, alternate)
+            provider = alternate
+        else:
+            secondary_key = (
+                settings.groq_api_key
+                if alternate == "groq"
+                else settings.google_api_key
+            )
+            if secondary_key.get_secret_value():
+                fallback = (alternate, create_chat_model(settings, alternate))
         if not args.plan_only:
             settings.require_credentials("adzuna")
     except ConfigurationError as exc:
         print(f"Configuration error. {exc}", file=sys.stderr)
         return 2
 
-    if args.plan_only:
-        return run_cli(build_graph(settings, model), args.request)
-    with httpx.Client() as http:
-        jobs = AdzunaClient(settings, http)
-        return run_cli(
-            build_graph(
-                settings,
-                model,
-                jobs_client=jobs,
-                analyse=args.analyse,
-                brief=args.brief,
-                provider=args.provider,
-            ),
-            args.request,
-            output_dir=args.output_dir,
-        )
+    with event_logging(args.log_events):
+        if args.plan_only:
+            return run_cli(
+                build_graph(
+                    settings, model, provider=provider, fallback_model=fallback
+                ),
+                args.request,
+            )
+        with httpx.Client() as http:
+            jobs = AdzunaClient(settings, http)
+            return run_cli(
+                build_graph(
+                    settings,
+                    model,
+                    jobs_client=jobs,
+                    analyse=args.analyse,
+                    brief=args.brief,
+                    provider=provider,
+                    fallback_model=fallback,
+                ),
+                args.request,
+                output_dir=args.output_dir,
+            )
 
 
 if __name__ == "__main__":
